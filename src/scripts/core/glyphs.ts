@@ -57,7 +57,15 @@ function mountField(cv: HTMLCanvasElement) {
     }
   };
   readColors(); resize();
-  if (reduce) draw(); else frameLoop(draw, { fps: 30 });   // fondo lento: 30 fps se ven igual
+  if (reduce) draw(); else {
+    frameLoop(draw, { fps: 30 });   // fondo lento: 30 fps se ven igual
+    // El parallax sigue al scroll, que va a la frecuencia de la pantalla: a 30 fps los símbolos avanzarían a
+    // saltos (se nota tras un panel de vidrio). Mientras hay scroll se redibuja en cada fotograma, sin deriva (k = 0).
+    let queued = 0;
+    addEventListener('scroll', () => {
+      if (!queued) queued = requestAnimationFrame(() => { queued = 0; draw(0, 0); });
+    }, { passive: true });
+  }
   addEventListener('resize', () => { resize(); if (reduce) draw(); });
   addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
   // Si la página cambia de tema (claro/oscuro), se releen los colores (data-tema: el botón de los cursos)
