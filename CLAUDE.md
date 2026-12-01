@@ -159,7 +159,30 @@ sirve para texto). Todas las páginas son oscuras (sin tema claro) y todas las a
 
 **Privacidad, términos y soporte** de cada app de Mac: `src/pages/[slug]/{privacy,terms,support}.astro` con
 `LegalShell` y `data/legal.json`. Al añadir una app, agrega su entrada en `legal.json` con datos verificados en su
-repo (no inventes permisos ni funciones).
+repo (no inventes permisos ni funciones). Su versión en inglés va en `data/legal.en.json` (misma forma; `check_site` lo verifica).
+
+## Sitio bilingüe (es/en)
+
+El español vive en `/` y el inglés en `/en/` con las mismas rutas (`/ibridge/` → `/en/ibridge/`). Detalle e historia en
+`docs/I18N.md`. No se traducen `/cursos/` (los enlaces en inglés dicen «(Spanish)») ni `/CV/` (bilingüe en el navegador; comparte la
+clave `localStorage.lang` con el botón de idioma).
+
+- **Una sola plantilla por página:** `src/pages/en/<ruta>.astro` es un envoltorio de 3 líneas que importa la página en español; la
+  página saca el idioma de la URL. Patrón: `const lang = getLang(Astro.url); const t = pick(texts, lang);` (`src/lib/i18n.ts`).
+- **Textos en `src/data/i18n/<slug>.json`** con `{es, en}` de forma idéntica (`check_site` lo verifica); comunes en `ui.json`, demos
+  compartidas en `demos.json`. `apps.json`, `home.json` y `site.json` llevan un bloque `en` con solo los campos traducidos → `localized(obj, lang)`.
+- **Enlaces internos con `localize(href, lang)`** (manda a `/en/…` si existe esa página). Rutas relativas (`app-icon.webp`) se rompen en
+  `/en/<slug>/`: usa rutas absolutas o el `rel()` de la página.
+- **Scripts:** reciben los textos ya en el idioma de la página por `data-texts` (`readTexts`/`fill` de `scripts/core/texts.ts`); nunca
+  detectan el idioma en el navegador.
+- **Botón de idioma:** `<LangSwitch>` (el `Nav` común ya lo trae); no pinta nada si la página no tiene la otra versión. El aviso «View in
+  English?» y la redirección por la preferencia guardada están en `BaseLayout`.
+- **Nombres de botones de las apps:** si la app tiene inglés, sus nombres reales en inglés; si solo está en español, en la página en inglés
+  se citan como aparecen + traducción: «“Cambiar carpeta…” (Change Folder)», y su maqueta muestra la interfaz en español con la nota
+  «The app's interface is currently in Spanish.». Verifícalo en el repo de la app.
+- **Página nueva:** crea su envoltorio en `src/pages/en/` y su `data/i18n/<slug>.json`. `seo.py` pone hreflang, `og:locale` y el sitemap
+  con `xhtml:link`; privacidad y términos en inglés también llevan `noindex`. `check_site` revisa en `/en/`: `lang="en"`, hreflang,
+  enlaces sin `localize()` y «¿»/«¡» olvidados (las citas en español van en `<span lang="es">`).
 
 ## Estado
 

@@ -18,6 +18,15 @@ import { T, St, type Rect, type Style } from "../demos/itunes/theme";
 import { Buffer, toHtml } from "../demos/itunes/buffer";
 import { ARTISTS, LIBRARY, fmt } from "../demos/itunes/library";
 import { BINDINGS, COMMANDS, FREQS, PRESETS, TAG_FIELDS } from "../demos/itunes/keys";
+import { readTexts } from "../core/texts";
+
+// Textos de la página que genera el script (rótulos de la demo, subtítulos de las escenas, atajos), ya en su idioma:
+// los pone la página en data-texts. Lo que pinta la terminal de la demo es la interfaz de la app y va en español.
+const TX = readTexts<{
+  badgeOn: string; badgeOff: string; keySpace: string; keyClick: string; typed: string[];
+  say: Record<"play" | "edit" | "eq" | "search" | "lyrics" | "help" | "command", string[]>;
+  bindings: [string, [string[], string][]][]; commands: [string, string][];
+}>(document.querySelector<HTMLElement>("main")!);
 
 type LibRow = { type: "spacer" | "album" | "track" | "filler"; al: number; t?: number };
 type ArtistRow = { letter?: string; artist?: number };
@@ -768,7 +777,7 @@ type Step = { key?: string; say?: string; wait: number; do?: () => void };
   const keyhud = $("#keyhud");
   const caption = $("#caption");
   const KEYMAP: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
-  const KEYLABEL: Record<string, string> = { " ": "Espacio", up: "↑", down: "↓", left: "←", right: "→", Enter: "⏎ Enter", Tab: "⇥ Tab", BackTab: "⇧⇥", Escape: "Esc", Backspace: "⌫", ShiftUp: "⇧↑", ShiftDown: "⇧↓" };
+  const KEYLABEL: Record<string, string> = { " ": TX.keySpace, up: "↑", down: "↓", left: "←", right: "→", Enter: "⏎ Enter", Tab: "⇥ Tab", BackTab: "⇧⇥", Escape: "Esc", Backspace: "⌫", ShiftUp: "⇧↑", ShiftDown: "⇧↓" };
 
   function showKey(key: string) {
     if (!keyhud) return;
@@ -803,8 +812,8 @@ type Step = { key?: string; say?: string; wait: number; do?: () => void };
     tui.addEventListener("blur", () => win!.classList.remove("focused"));
     const badge = $("#focus-badge")!;
     badge.addEventListener("click", () => tui.focus());
-    tui.addEventListener("focus", () => { badge.textContent = "teclado activo · ? ayuda"; });
-    tui.addEventListener("blur", () => { badge.textContent = "clic para usar el teclado"; });
+    tui.addEventListener("focus", () => { badge.textContent = TX.badgeOn; });
+    tui.addEventListener("blur", () => { badge.textContent = TX.badgeOff; });
 
     const cellAt = (e: MouseEvent) => {
       const row = tui.querySelector(".r");
@@ -834,7 +843,7 @@ type Step = { key?: string; say?: string; wait: number; do?: () => void };
       } else {
         const b = BUTTONS.find((b) => inRect(L.buttons[b], c.x, c.y));
         const tr = curTrack();
-        if (b) { pressButton(b); showKey(b === "playPause" ? (S.isPlaying ? "▶ clic" : "❚❚ clic") : "clic"); pulseWindow(); }
+        if (b) { pressButton(b); showKey(b === "playPause" ? (S.isPlaying ? `▶ ${TX.keyClick}` : `❚❚ ${TX.keyClick}`) : TX.keyClick); pulseWindow(); }
         else if (tr && c.y === L.progress.y) {
           const bar = barRect(tr.dur);
           if (c.x >= bar.x && c.x < bar.x + bar.w) seekTo(((c.x - bar.x) / bar.w) * tr.dur);
@@ -898,65 +907,65 @@ type Step = { key?: string; say?: string; wait: number; do?: () => void };
   const typeKeys = (s: string): Step[] => [...s].map((c) => ({ key: c, wait: 110 }));
   const SCENES: Record<string, Step[]> = {
     play: [
-      { say: "La canción está sonando…", wait: 1400 },
-      { key: " ", say: "Espacio → pausa (el botón cambia a ▶)", wait: 1800 },
-      { key: " ", say: "Espacio otra vez → play (❚❚)", wait: 1600 },
-      { key: "Tab", wait: 350 }, { key: "Tab", say: "Tab hasta el reproductor: los botones se pueden pulsar", wait: 1200 },
-      { key: "Enter", say: "Enter sobre ❚❚ → pausa", wait: 1500 },
-      { key: "Enter", say: "Enter otra vez → play", wait: 1300 },
-      { key: "n", say: "n → siguiente canción", wait: 1500 },
-      { key: "p", say: "p → anterior", wait: 1300 },
-      { key: "5", say: "5 → salta al 50 % de la canción", wait: 1500 },
-      { key: "s", say: "s → aleatorio", wait: 1200 },
+      { say: TX.say.play[0], wait: 1400 },
+      { key: " ", say: TX.say.play[1], wait: 1800 },
+      { key: " ", say: TX.say.play[2], wait: 1600 },
+      { key: "Tab", wait: 350 }, { key: "Tab", say: TX.say.play[3], wait: 1200 },
+      { key: "Enter", say: TX.say.play[4], wait: 1500 },
+      { key: "Enter", say: TX.say.play[5], wait: 1300 },
+      { key: "n", say: TX.say.play[6], wait: 1500 },
+      { key: "p", say: TX.say.play[7], wait: 1300 },
+      { key: "5", say: TX.say.play[8], wait: 1500 },
+      { key: "s", say: TX.say.play[9], wait: 1200 },
       { key: "s", wait: 600 },
     ],
     edit: [
-      { do: () => { S.focus = "library"; S.libCursor = 2; }, say: "Selecciona una canción en la biblioteca…", wait: 1400 },
-      { key: "e", say: "e → abre el formulario de tags", wait: 1600 },
+      { do: () => { S.focus = "library"; S.libCursor = 2; }, say: TX.say.edit[0], wait: 1400 },
+      { key: "e", say: TX.say.edit[1], wait: 1600 },
       ...Array.from({ length: 11 }, () => ({ key: "Backspace", wait: 45 })),
-      { say: "Escribe el nuevo título: el campo cambia a ámbar", wait: 200 },
+      { say: TX.say.edit[2], wait: 200 },
       ...typeKeys("Missing You (2024)"),
-      { key: "Tab", wait: 300 }, { key: "Tab", wait: 300 }, { key: "Tab", wait: 300 }, { key: "Tab", say: "Tab para ir al siguiente campo", wait: 900 },
+      { key: "Tab", wait: 300 }, { key: "Tab", wait: 300 }, { key: "Tab", wait: 300 }, { key: "Tab", say: TX.say.edit[3], wait: 900 },
       ...Array.from({ length: 4 }, () => ({ key: "Backspace", wait: 60 })),
       ...typeKeys("2024"),
-      { say: "Enter → guarda solo los campos que cambiaste", wait: 1100 },
+      { say: TX.say.edit[4], wait: 1100 },
       { key: "Enter", wait: 2200 },
     ],
     eq: [
-      { key: "=", say: "= → ecualizador de 10 bandas", wait: 1500 },
-      { key: "right", wait: 300 }, { key: "right", wait: 300 }, { key: "right", say: "← → elige la banda", wait: 800 },
-      { key: "up", wait: 200 }, { key: "up", wait: 200 }, { key: "up", wait: 200 }, { key: "up", say: "↑ ↓ ±1 dB (pasa a «Personalizado»)", wait: 1300 },
-      { key: "p", say: "p → recorre los presets", wait: 1000 }, { key: "p", wait: 1000 }, { key: "p", wait: 1000 }, { key: "p", wait: 1000 },
-      { key: "b", say: "b → apaga / enciende el EQ", wait: 1200 }, { key: "b", wait: 900 },
+      { key: "=", say: TX.say.eq[0], wait: 1500 },
+      { key: "right", wait: 300 }, { key: "right", wait: 300 }, { key: "right", say: TX.say.eq[1], wait: 800 },
+      { key: "up", wait: 200 }, { key: "up", wait: 200 }, { key: "up", wait: 200 }, { key: "up", say: TX.say.eq[2], wait: 1300 },
+      { key: "p", say: TX.say.eq[3], wait: 1000 }, { key: "p", wait: 1000 }, { key: "p", wait: 1000 }, { key: "p", wait: 1000 },
+      { key: "b", say: TX.say.eq[4], wait: 1200 }, { key: "b", wait: 900 },
       { do: () => { S.eqPreset = "Rock"; S.eqGains = PRESETS[1][1].slice(); }, wait: 600 },
-      { key: "Escape", say: "Esc → cerrar", wait: 900 },
+      { key: "Escape", say: TX.say.eq[5], wait: 900 },
     ],
     search: [
-      { key: "/", say: "/ → buscar artista", wait: 1000 },
+      { key: "/", say: TX.say.search[0], wait: 1000 },
       ...typeKeys("sil"),
-      { say: "Salta al artista mientras escribes", wait: 1300 },
-      { key: "Enter", say: "Enter → abre su biblioteca", wait: 1500 },
+      { say: TX.say.search[1], wait: 1300 },
+      { key: "Enter", say: TX.say.search[2], wait: 1500 },
       { key: "down", wait: 250 }, { key: "down", wait: 250 }, { key: "down", wait: 600 },
-      { key: "Enter", say: "Enter → reproduce", wait: 1800 },
-      { key: "/", wait: 600 }, ...typeKeys("zzz"), { say: "Si no hay coincidencias se pinta en rojo", wait: 1600 },
+      { key: "Enter", say: TX.say.search[3], wait: 1800 },
+      { key: "/", wait: 600 }, ...typeKeys("zzz"), { say: TX.say.search[4], wait: 1600 },
       { key: "Escape", wait: 300 }, { key: "/", wait: 300 }, ...typeKeys("ins"), { key: "Enter", wait: 800 },
     ],
     lyrics: [
-      { key: "l", say: "l → muestra la letra en el panel principal", wait: 2600 },
-      { key: "L", say: "L → la edita en tu $EDITOR", wait: 2000 },
-      { key: "l", say: "l otra vez → vuelve a la biblioteca", wait: 1500 },
+      { key: "l", say: TX.say.lyrics[0], wait: 2600 },
+      { key: "L", say: TX.say.lyrics[1], wait: 2000 },
+      { key: "l", say: TX.say.lyrics[2], wait: 1500 },
     ],
     help: [
-      { key: "?", say: "? → ayuda con todos los atajos", wait: 3500 },
+      { key: "?", say: TX.say.help[0], wait: 3500 },
       { key: "down", wait: 400 }, { key: "down", wait: 900 },
-      { key: "q", say: "Cualquier tecla para cerrar", wait: 1000 },
+      { key: "q", say: TX.say.help[1], wait: 1000 },
     ],
     command: [
-      { key: ":", say: ": → línea de comandos (en español también)", wait: 900 },
-      ...typeKeys("eq jazz"), { key: "Enter", say: "El preset cambia al instante", wait: 1600 },
-      { key: ":", wait: 500 }, ...typeKeys("vol 80"), { key: "Enter", say: "Volumen al 80 %", wait: 1500 },
-      { key: ":", wait: 500 }, ...typeKeys("seek 3:30"), { key: "Enter", say: "Ir a un minuto exacto", wait: 1500 },
-      { key: ":", wait: 500 }, ...typeKeys("reindex"), { key: "Enter", say: "Reindexado incremental", wait: 2200 },
+      { key: ":", say: TX.say.command[0], wait: 900 },
+      ...typeKeys("eq jazz"), { key: "Enter", say: TX.say.command[1], wait: 1600 },
+      { key: ":", wait: 500 }, ...typeKeys("vol 80"), { key: "Enter", say: TX.say.command[2], wait: 1500 },
+      { key: ":", wait: 500 }, ...typeKeys("seek 3:30"), { key: "Enter", say: TX.say.command[3], wait: 1500 },
+      { key: ":", wait: 500 }, ...typeKeys("reindex"), { key: "Enter", say: TX.say.command[4], wait: 2200 },
       { key: ":", wait: 400 }, ...typeKeys("eq rock"), { key: "Enter", wait: 800 },
       { key: ":", wait: 400 }, ...typeKeys("vol 100"), { key: "Enter", wait: 800 },
     ],
@@ -1039,7 +1048,7 @@ type Step = { key?: string; say?: string; wait: number; do?: () => void };
 
   // Texto que se escribe solo en el hero
   const typed = $("#typed")!;
-  const lines = ["itunes ~/Music", ":eq rock", ":cover portada.jpg", ":add /Volumes/FLAC", "itunes"];
+  const lines = TX.typed;
   (async function typeLoop() {
     for (let i = 0; ; i = (i + 1) % lines.length) {
       for (const c of lines[i]) { typed.textContent += c; await sleep(70 + Math.random() * 60); }
@@ -1070,12 +1079,12 @@ type Step = { key?: string; say?: string; wait: number; do?: () => void };
   // Atajos generados desde la misma tabla que la ayuda de la app
   const kg = $("#keys-grid");
   if (kg) {
-    kg.innerHTML = BINDINGS.map(([section, list]) => `
+    kg.innerHTML = TX.bindings.map(([section, list]) => `
       <div class="keys-group reveal in">
         <h3>${section.toUpperCase()}</h3>
         ${list.map(([keys, help]) => `<div class="keys-row"><span class="caps">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span><span>${help}</span></div>`).join("")}
       </div>`).join("");
-    $("#commands-list")!.innerHTML = COMMANDS.map(([c, d]) => `<div><code>${c.replace(/</g, "&lt;")}</code>${d}</div>`).join("");
+    $("#commands-list")!.innerHTML = TX.commands.map(([c, d]) => `<div><code>${c.replace(/</g, "&lt;")}</code>${d}</div>`).join("");
   }
 
   // Lightbox de capturas: <dialog> nativo (Esc, foco y fondo inerte los da el navegador; closedby="any" cierra al

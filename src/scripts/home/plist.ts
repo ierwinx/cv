@@ -2,27 +2,33 @@
 // despliega un Array y guarda como binario. Se pausa fuera de pantalla o con su pestaña oculta.
 import { $, $$, esc } from '../core/dom';
 import { reduceMotion, sleep, whileVisible } from '../core/motion';
+import { fill, readTexts } from '../core/texts';
+
+// Rótulos de la demo: los pone la página en data-texts (data/i18n/home.json → plist.texts).
+type Texts = { opened: string; edited: string; saved: string; footInit: string; editing: string; integer: string; nodes: string; binary: string; undo: string; items: string };
 
 type Row = { k: string; t: string; v?: string; bool?: boolean; lvl: number; tw?: string; muted?: boolean };
-const DATA: Row[] = [
-  { k: 'Root', t: 'Dictionary', v: '9 elementos', lvl: 0, tw: '▼', muted: true },
+const data = (T: Texts): Row[] => [
+  { k: 'Root', t: 'Dictionary', v: fill(T.items, { n: 9 }), lvl: 0, tw: '▼', muted: true },
   { k: 'CFBundleIdentifier', t: 'String', v: 'com.ierwinx.iPlist', lvl: 1 },
   { k: 'CFBundleName', t: 'String', v: 'iPlist', lvl: 1 },
   { k: 'CFBundleShortVersionString', t: 'String', v: '1.0', lvl: 1 },
   { k: 'CFBundleVersion', t: 'Integer', v: '42', lvl: 1 },
   { k: 'LSMinimumSystemVersion', t: 'String', v: '27.0', lvl: 1 },
-  { k: 'CFBundleDocumentTypes', t: 'Array', v: '2 elementos', lvl: 1, tw: '▶', muted: true },
+  { k: 'CFBundleDocumentTypes', t: 'Array', v: fill(T.items, { n: 2 }), lvl: 1, tw: '▶', muted: true },
   { k: 'NSHighResolutionCapable', t: 'Boolean', bool: true, lvl: 1 },
   { k: 'LSApplicationCategoryType', t: 'String', v: 'public.app-category.developer-tools', lvl: 1 },
 ];
-const CHILDREN: Row[] = [
-  { k: 'Item 0', t: 'Dictionary', v: '4 elementos', lvl: 2, tw: '▶', muted: true },
-  { k: 'Item 1', t: 'Dictionary', v: '4 elementos', lvl: 2, tw: '▶', muted: true },
+const children = (T: Texts): Row[] => [
+  { k: 'Item 0', t: 'Dictionary', v: fill(T.items, { n: 4 }), lvl: 2, tw: '▶', muted: true },
+  { k: 'Item 1', t: 'Dictionary', v: fill(T.items, { n: 4 }), lvl: 2, tw: '▶', muted: true },
 ];
 const copy = (rows: Row[]) => rows.map((r) => ({ ...r }));
 
 export function mount(root: HTMLElement) {
   const list = $('#plistRows', root)!, foot = $('#plistFoot', root)!, state = $('#plistState', root)!;
+  const T = readTexts<Texts>(list);
+  const DATA = data(T), CHILDREN = children(T);
   const segs = $$('#plistSeg b', root);
   const visible = whileVisible(root);
   const wait = async (ms: number) => { await sleep(ms); await visible(); };
@@ -47,18 +53,18 @@ export function mount(root: HTMLElement) {
     for (;;) {
       const rows = copy(DATA);
       seg(0);
-      state.textContent = 'Abierto';
-      foot.textContent = '⌘Z deshace cualquier cambio';
+      state.textContent = T.opened;
+      foot.textContent = T.footInit;
       render(rows, -1);
       await wait(900);
 
       for (let i = 1; i <= 3; i++) { render(rows, i); await wait(380); }
-      state.textContent = 'Editado';
-      foot.textContent = 'Editando CFBundleShortVersionString…';
+      state.textContent = T.edited;
+      foot.textContent = T.editing;
       await type(rows, 3, '1.1');
       render(rows, 4);
       await wait(400);
-      foot.textContent = 'Integer se queda Integer';
+      foot.textContent = T.integer;
       await type(rows, 4, '43');
       await wait(500);
 
@@ -66,7 +72,7 @@ export function mount(root: HTMLElement) {
       await wait(450);
       rows[6].tw = '▼';
       rows.splice(7, 0, ...copy(CHILDREN));
-      foot.textContent = 'Solo se crean los nodos que ves';
+      foot.textContent = T.nodes;
       render(rows, 6);
       await wait(1200);
 
@@ -78,11 +84,11 @@ export function mount(root: HTMLElement) {
       await wait(900);
 
       seg(1);
-      state.textContent = 'Guardado';
-      foot.textContent = 'Guardado como binario';
+      state.textContent = T.saved;
+      foot.textContent = T.binary;
       await wait(1800);
 
-      foot.textContent = '⌘Z ×4 · todo como estaba';
+      foot.textContent = T.undo;
       seg(0);
       render(copy(DATA), -1);
       await wait(2400);

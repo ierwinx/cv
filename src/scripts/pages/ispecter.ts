@@ -10,6 +10,10 @@ import { initReveal } from '../core/reveal';
 import { initScrollVar } from '../core/scroll';
 import { initCursorGlow } from '../core/cursor';
 import { initMagnetic, tilt } from '../core/pointer';
+import { fill, readTexts } from '../core/texts';
+
+// Textos que genera el script, ya en el idioma de la página (los pone la página en data-texts)
+const T = readTexts<{ latest: string; dmg: string; noDmg: string; downloading: string; locale: string }>($('header.hero')!);
 
 type Opts = { cut?: number; nyq?: number; holes?: boolean };
 
@@ -116,11 +120,15 @@ type Opts = { cut?: number; nyq?: number; holes?: boolean };
 
   // ─── Titular con palabras que suben una a una ───
   (function splitHeadline() {
-    const h1 = $("#headline")!, words = h1.textContent!.trim().split(" ");
+    // El nombre oculto (.sr-only, para lectores de pantalla) se conserva tal cual; solo se parten las palabras visibles.
+    const h1 = $("#headline")!, sr = h1.querySelector(".sr-only");
+    sr?.remove();
+    const words = h1.textContent!.trim().split(/\s+/);
     h1.innerHTML = words.map((w, i) => {
       const inner = i >= words.length - 2 ? `<span class="grad-text">${w}</span>` : w;
       return `<span class="word"><span style="animation-delay:${0.15 + i * 0.09}s">${inner}</span></span>`;
     }).join(" ");
+    if (sr) h1.prepend(sr);
   })();
 
   // ─── Frases rotativas ───
@@ -227,8 +235,8 @@ type Opts = { cut?: number; nyq?: number; holes?: boolean };
     onEnter: (el) => { $$("[data-count]", el).forEach(countUp); if (el.matches("[data-count]")) countUp(el); },
   });
 
-  // Cifras con decimales y formato español (1.234,5)
-  const countUp = (el: HTMLElement) => count(el, { duration: 1800, format: (v, e) => v.toLocaleString("es", { minimumFractionDigits: +(e.dataset.dec || 0), maximumFractionDigits: +(e.dataset.dec || 0) }) });
+  // Cifras con decimales y formato del idioma de la página (1.234,5 / 1,234.5)
+  const countUp = (el: HTMLElement) => count(el, { duration: 1800, format: (v, e) => v.toLocaleString(T.locale, { minimumFractionDigits: +(e.dataset.dec || 0), maximumFractionDigits: +(e.dataset.dec || 0) }) });
 
   // ─── Tarjetas: brillo que sigue al puntero + inclinación 3D ───
   $$(".tilt").forEach((card) => tilt(card, { deg: 7, unit: "px", extra: "translateY(-4px)" }));
@@ -259,18 +267,18 @@ type Opts = { cut?: number; nyq?: number; holes?: boolean };
   // ─── Descarga: datos de la última versión y aviso si aún no hay DMG ───
   const showToast = (html: string) => toast(html, { className: "show", ms: 5200 });
   let dmgAvailable: boolean | null = null;
-  fetch("downloads/latest.json", { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject()).then((info) => {
+  fetch(T.latest, { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject()).then((info) => {
     dmgAvailable = true;
     $$("[data-version]").forEach((el) => { el.textContent = info.version; });
-    $$("[data-size]").forEach((el) => { el.textContent = `DMG · ${info.size}`; });
+    $$("[data-size]").forEach((el) => { el.textContent = fill(T.dmg, { size: info.size }); });
     $("#sha")!.textContent = `SHA-256 ${info.sha256}`;
   }).catch(() => { dmgAvailable = location.protocol === "file:" ? null : false; });
   $$("[data-download]").forEach((a) => a.addEventListener("click", (e: MouseEvent) => {
     if (dmgAvailable === false) {
       e.preventDefault();
-      showToast("Aún no hay un DMG publicado. Genera uno con <code>./scripts/build-release.sh</code>");
+      showToast(T.noDmg);
     } else {
-      showToast("⬇︎ Descargando iSpecter… Arrástralo a Aplicaciones y listo.");
+      showToast(T.downloading);
       burst(e.clientX, e.clientY);
     }
   }));

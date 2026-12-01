@@ -1,6 +1,7 @@
 // Home · iSpecter: espectrograma en vivo que alterna entre lossless real y un MP3 disfrazado (corte en 16 kHz).
 import { $ } from '../core/dom';
 import { reduceMotion, whileVisible } from '../core/motion';
+import { readTexts } from '../core/texts';
 
 const NYQUIST = 22.05;
 const FAKE_CUT = 16;
@@ -24,6 +25,7 @@ export function mount(root: HTMLElement) {
   const { width: W, height: H } = canvas;
   const cutoff = $('[data-cutoff]', root)!;
   const verdict = $('[data-verdict]', root)!;
+  const T = readTexts<{ fake: string; real: string }>(verdict);   // veredictos: data-texts, ya en el idioma de la página
   const column = ctx.createImageData(COL, H);
   let fake = false, tick = 0;
 
@@ -59,9 +61,7 @@ export function mount(root: HTMLElement) {
     cutoff.style.setProperty('--cut', canvas.offsetTop + canvas.clientHeight * (1 - FAKE_CUT / NYQUIST) + 'px');
     cutoff.classList.toggle('hide', !isFake);
     verdict.className = 'spec-verdict ' + (isFake ? 'bad' : 'ok');
-    verdict.querySelector('span')!.textContent = isFake
-      ? 'Veredicto: MP3 disfrazado · corte en 16 kHz'
-      : 'Veredicto: lossless real · 24 bits · 96 kHz';
+    verdict.querySelector('span')!.textContent = isFake ? T.fake : T.real;
   }
 
   ctx.fillStyle = '#000004';

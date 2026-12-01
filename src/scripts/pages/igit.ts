@@ -12,6 +12,10 @@ import { confetti, toast } from '../core/celebrate';
 import { countUp, plainCount } from '../core/counters';
 import { initScramble } from '../core/scramble';
 import { mount as mountDemo } from '../demos/igit';
+import { fill, readTexts } from '../core/texts';
+
+// Textos de la página que genera el script, ya en su idioma (los pone la página en data-texts)
+const T = readTexts<{ thanks: string }>($('main')!);
 
 document.documentElement.classList.remove('no-js');
 $$('[data-tui]').forEach((tui) => mountDemo(tui.parentElement!));
@@ -98,7 +102,7 @@ $$('[data-download]').forEach((btn) => btn.addEventListener('click', (e) => {
   const a = document.createElement('a');
   a.href = (btn as HTMLAnchorElement).href; a.setAttribute('download', '');
   document.body.appendChild(a); a.click(); a.remove();
-  toast(`✨ <b>¡Gracias!</b> Tu descarga de iGit ${btn.dataset.appVersion ?? ''} ha comenzado.`, { ms: 3800 });
+  toast(fill(T.thanks, { version: btn.dataset.appVersion ?? '' }), { ms: 3800 });
 }));
 
 /* ───────────── Teclado interactivo ───────────── */

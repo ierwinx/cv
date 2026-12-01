@@ -1,44 +1,45 @@
 ---
 // Soporte de cada app de Mac (Super Pets, iLegato, iSyntonic y La Baraja tienen el suyo): instalación, requisitos, preguntas y
-// formulario de contacto. Datos: data/legal.json.
+// formulario de contacto. Datos: data/legal.json (y legal.en.json); textos fijos: data/i18n/legal.json.
+// Bilingüe: /en/<app>/support.html es su envoltorio.
 import LegalShell from '../../components/legal/LegalShell.astro';
 import Faq from '../../components/sections/Faq.astro';
 import DownloadButton from '../../components/ui/DownloadButton.astro';
-import { legalPaths, type LegalProps } from '../../lib/legal';
+import { getLegal, legalPaths, type LegalProps } from '../../lib/legal';
+import { getLang, localize, pick } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
+import texts from '../../data/i18n/legal.json';
 import SupportContact from '../../components/legal/SupportContact.astro';
 
 export const getStaticPaths = legalPaths;
-const { app, legal } = Astro.props as LegalProps;
+const { app } = Astro.props as LegalProps;
+const lang = getLang(Astro.url);
+const legal = getLegal(app.slug, lang);
+const t = pick(texts, lang).support;
+const v = { name: app.name, slug: app.slug, url: localize(`/${app.slug}/`, lang), uninstall: legal.uninstall };
 const pkg = legal.install === 'pkg';
 const faq: [string, string][] = [
   ...legal.faq,
-  ['¿Por qué macOS dice que la descargué de internet?', `<p>Es el aviso normal de Gatekeeper para cualquier app fuera del App Store. ${app.name} está firmada con Developer ID y notarizada por Apple, así que basta con confirmar <b>Abrir</b> una vez.</p>`],
-  ['¿Cómo actualizo?', `<p>Descarga la versión más reciente desde <a href="/${app.slug}/">la página de ${app.name}</a> e instálala encima de la anterior. Tus ajustes se conservan.</p>`],
-  ['¿Cuánto cuesta?', '<p>Nada. Es gratis: sin compras, sin suscripciones y sin anuncios.</p>'],
-  ['¿Cómo la desinstalo?', `<p>${legal.uninstall}</p>`],
+  ...t.faq.map(([q, a]) => [q, fill(a, v)] as [string, string]),
 ];
 ---
-<LegalShell app={app} title={`Soporte — ${app.name}`}
-            description={`Soporte de ${app.name}: instalación, requisitos, preguntas frecuentes y formulario de contacto.`}
-            eyebrow="Ayuda" heading="¿Cómo te" accent="ayudamos?">
-  <p class="lg-lead reveal">Respuestas rápidas a lo más común. Si no está aquí, escríbeme y te respondo lo antes posible.</p>
+<LegalShell app={app} title={fill(t.title, v)} description={fill(t.description, v)}
+            eyebrow={t.eyebrow} heading={t.heading} accent={t.accent}>
+  <p class="lg-lead reveal">{t.lead}</p>
 
   <div class="lg-cards">
-    <div class="lg-card reveal"><b>Requisitos</b><p set:html={legal.requirements} /></div>
-    <div class="lg-card reveal"><b>Versión actual</b><p>{app.name} {app.version}{app.size && ` · ${app.size}`} · gratis</p></div>
+    <div class="lg-card reveal"><b>{t.requirements}</b><p set:html={legal.requirements} /></div>
+    <div class="lg-card reveal"><b>{t.version}</b><p>{app.name} {app.version}{app.size && ` · ${app.size}`} · {t.free}</p></div>
   </div>
 
-  <h2>Instalar {app.name}</h2>
+  <h2>{fill(t.installH, v)}</h2>
   <ol class="lg-steps">
-    {pkg
-      ? <><li>Descarga el instalador <code>.pkg</code>.</li><li>Ábrelo y sigue los pasos. Instala el comando en tu Mac.</li><li>Abre la Terminal y escribe <code>{app.slug}</code>.</li></>
-      : <><li>Descarga el archivo <code>.dmg</code> y ábrelo.</li><li>Arrastra {app.name} a la carpeta Aplicaciones.</li><li>Ábrela desde Aplicaciones o Launchpad.</li></>}
+    {(pkg ? t.stepsPkg : t.stepsDmg).map((step) => <li set:html={fill(step, v)} />)}
   </ol>
-  {app.release && <p><DownloadButton app={app} size="sm">{`Descargar ${app.name} ${app.version}`}</DownloadButton></p>}
+  {app.release && <p><DownloadButton app={app} size="sm">{fill(t.download, { ...v, version: app.version ?? '' })}</DownloadButton></p>}
 
-  <h2>Preguntas frecuentes</h2>
+  <h2>{t.faqH}</h2>
   <Faq items={faq} />
 
-  <SupportContact origen={app.slug} hint="Para reportar un problema, incluye tu versión de macOS, el modelo de tu Mac y qué estabas haciendo."
-                  placeholder={`Cuéntame qué pasó con ${app.name}: versión de macOS, modelo de Mac y qué estabas haciendo.`} />
+  <SupportContact origen={app.slug} hint={t.hint} placeholder={fill(t.placeholder, v)} />
 </LegalShell>

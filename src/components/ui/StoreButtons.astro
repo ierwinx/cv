@@ -4,19 +4,21 @@
 import Button from './Button.astro';
 import Icon from './Icon.astro';
 import { getApp } from '../../lib/apps';
+import { getLang, uiTexts } from '../../lib/i18n';
 
 // bare: sin el contenedor (ya hay uno); only: solo el botón de una tienda
 interface Props { slug: string; icons?: boolean; delay?: string; bare?: boolean; only?: 'apple' | 'google' }
 const { slug, icons = true, delay, bare = false, only } = Astro.props;
 const Wrap = bare ? Fragment : 'div';
 const { install, play } = getApp(slug);
+const t = uiTexts(getLang(Astro.url)).app.stores;
 ---
 <Wrap {...(bare ? {} : { class: 'hero-ctas reveal', style: delay && `--d:${delay}` })}>
   {only !== 'google' && (install
-    ? <Button href={install} ring external>{icons && <Icon name="apple" />}<span>Descargar en el App Store</span></Button>
-    : <Button disabled>{icons && <Icon name="apple" />}<span>Próximamente en el App Store</span></Button>)}
+    ? <Button href={install} ring external>{icons && <Icon name="apple" />}<span>{t.apple}</span></Button>
+    : <Button disabled>{icons && <Icon name="apple" />}<span>{t.appleSoon}</span></Button>)}
   {only !== 'apple' && (play
-    ? <Button href={play} variant="ghost" external><Icon name="google-play" /><span>Disponible en Google Play</span></Button>
-    : <Button variant="ghost" disabled><Icon name="google-play" /><span>Próximamente en Google Play</span></Button>)}
+    ? <Button href={play} variant="ghost" external><Icon name="google-play" /><span>{t.google}</span></Button>
+    : <Button variant="ghost" disabled><Icon name="google-play" /><span>{t.googleSoon}</span></Button>)}
   <slot />
 </Wrap>

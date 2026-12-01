@@ -2,6 +2,7 @@
 // iPhone desde «Otros dispositivos». iMount (.ib-demo--imount): un disco NTFS y luego uno ext4.
 // Las miniaturas son ilustraciones.
 import { reduceMotion, sleep, whileVisible } from '../core/motion';
+import { fill, readTexts } from '../core/texts';
 
 const ICONS = {
   photos: '<rect x="3" y="6" width="15" height="12" rx="2"/><path d="M6 6V4h15v12h-3"/><circle cx="8" cy="10.5" r="1.3"/><path d="M18 16l-4-4-7 6"/>',
@@ -23,58 +24,42 @@ const BLUE_FOLDER = folder('#3d6fd6', '#5b8cf0', '#8fb2ff');
 const scene = (sky1: string, sky2: string, ground: string, sun: [number, number, string], w: number, h: number) =>
   `<div class="thumb" style="width:${w}px;height:${h}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="s${sky1.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient></defs><rect width="100" height="100" fill="url(#s${sky1.slice(1)})"/><circle cx="${sun[0]}" cy="${sun[1]}" r="11" fill="${sun[2]}"/><path d="M0 72 L28 48 L48 66 L70 42 L100 70 V100 H0Z" fill="${ground}" opacity=".85"/><path d="M0 84 Q30 74 55 82 T100 80 V100 H0Z" fill="${ground}"/></svg></div>`;
 
-type Device = {
-  name: string; color: string; free: string; cap: string; section: string; place: string; icon: IconName;
-  places: [IconName, string][]; items: { art: string; name: string; count?: string }[];
-  summary: string; hint: string; picks: number[]; chosen: string; copying: string; months: boolean;
+// Textos de cada dispositivo (nombres, carpetas, resúmenes): vienen ya en el idioma de la página (data-texts,
+// data/i18n/demos.json → ibridge). Aquí queda lo visual: colores, íconos y las miniaturas.
+type DeviceTexts = {
+  name: string; free: string; section: string; places: string[]; place: number;
+  items: string[]; counts?: string[]; summary: string; hint: string; chosen: string;
 };
+type Texts = {
+  seconds: string; almost: string; done: string; pickHint: string; selOne: string; selMany: string; copying: string;
+  devices: [DeviceTexts, DeviceTexts];
+};
+type Look = { color: string; cap: string; icon: IconName; placeIcons: IconName[]; picks: number[]; art: string[]; months: boolean };
+type Device = DeviceTexts & Look;
 
-const IBRIDGE: [Device, Device] = [
-  {
-    name: 'Galaxy de Papá', color: '#4f8ef7', free: '218,15 GB libres', cap: '22%', section: 'En el teléfono', place: 'Música', icon: 'phone',
-    places: [['photos', 'Fotos y videos'], ['downloads', 'Descargas'], ['docs', 'Documentos'], ['whatsapp', 'WhatsApp'], ['music', 'Música'], ['folder', 'Todas las carpetas']],
-    items: ['Accidents', 'AFI', 'Alesana', 'Apocalyptica', 'Architects', 'Atreyu', 'Avatar', 'Bad Omens', 'Beta', 'blink-182', 'Ghost', 'Muse'].map((n) => ({ art: FOLDER, name: n })),
-    summary: '105 elementos', hint: 'Toca algo para elegirlo. Para elegir varios, mantén ⌘ y toca.',
-    picks: [1, 4, 9], chosen: '3 carpetas elegidas', copying: 'Copiando a tu Mac', months: false,
-  },
-  {
-    name: 'iPhone de Mamá', color: '#a78bfa', free: '190,62 GB libres', cap: '28%', section: 'En el iPhone', place: 'Fotos y videos', icon: 'phone',
-    places: [['photos', 'Fotos y videos'], ['apps', 'Archivos de apps'], ['folder', 'Todas las carpetas']],
-    items: ([
-      ['Octubre 2026', '23 fotos y 6 videos', scene('#ff9a62', '#ffd36e', '#5b3a6b', [70, 30, '#fff4c2'], 54, 72)],
-      ['Septiembre 2026', '24 fotos', scene('#5ac8fa', '#bfe9ff', '#2f7d4f', [24, 26, '#fff'], 72, 54)],
-      ['Agosto 2026', '3 fotos', scene('#1e2a5a', '#7c5cff', '#141a33', [72, 24, '#e8e6ff'], 72, 48)],
-      ['Julio 2026', '6 fotos', scene('#ffb36b', '#ff6f91', '#6a2c4a', [50, 40, '#ffe3a3'], 72, 54)],
-      ['Junio 2026', '3 fotos', scene('#9be7ff', '#e6fbff', '#3ddc84', [30, 28, '#fff7c2'], 54, 72)],
-      ['Mayo 2026', '11 fotos', scene('#7fd1ff', '#d8f3ff', '#1f8a8a', [74, 26, '#fff'], 72, 54)],
-      ['Abril 2026', '5 fotos', scene('#ffd6e7', '#fff1f6', '#e86a92', [30, 30, '#fff'], 60, 72)],
-      ['Marzo 2026', '3 fotos', scene('#2b1b4a', '#ff7b54', '#1a1030', [52, 52, '#ffcf6b'], 72, 54)],
-      ['Febrero 2026', '2 fotos', scene('#d9ecff', '#ffffff', '#8aa4c8', [70, 24, '#fff'], 72, 48)],
-      ['Enero 2026', '9 fotos', scene('#0f3d3e', '#3a9d8f', '#082323', [28, 30, '#d6fff6'], 72, 54)],
-      ['Diciembre 2025', '2 fotos', scene('#14213d', '#3f5aa8', '#0b1020', [70, 28, '#fff'], 54, 72)],
-      ['Noviembre 2025', '10 fotos', scene('#ffcc70', '#ff8c42', '#7a3b12', [36, 36, '#fff3c4'], 72, 54)],
-    ] as const).map(([name, count, art]) => ({ art, name, count })),
-    summary: '14 meses', hint: 'Toca un mes para ver sus fotos',
-    picks: [0], chosen: '1 mes elegido', copying: 'Copiando a tu Mac', months: true,
-  },
+const MONTH_ART = [
+  scene('#ff9a62', '#ffd36e', '#5b3a6b', [70, 30, '#fff4c2'], 54, 72),
+  scene('#5ac8fa', '#bfe9ff', '#2f7d4f', [24, 26, '#fff'], 72, 54),
+  scene('#1e2a5a', '#7c5cff', '#141a33', [72, 24, '#e8e6ff'], 72, 48),
+  scene('#ffb36b', '#ff6f91', '#6a2c4a', [50, 40, '#ffe3a3'], 72, 54),
+  scene('#9be7ff', '#e6fbff', '#3ddc84', [30, 28, '#fff7c2'], 54, 72),
+  scene('#7fd1ff', '#d8f3ff', '#1f8a8a', [74, 26, '#fff'], 72, 54),
+  scene('#ffd6e7', '#fff1f6', '#e86a92', [30, 30, '#fff'], 60, 72),
+  scene('#2b1b4a', '#ff7b54', '#1a1030', [52, 52, '#ffcf6b'], 72, 54),
+  scene('#d9ecff', '#ffffff', '#8aa4c8', [70, 24, '#fff'], 72, 48),
+  scene('#0f3d3e', '#3a9d8f', '#082323', [28, 30, '#d6fff6'], 72, 54),
+  scene('#14213d', '#3f5aa8', '#0b1020', [70, 28, '#fff'], 54, 72),
+  scene('#ffcc70', '#ff8c42', '#7a3b12', [36, 36, '#fff3c4'], 72, 54),
 ];
+const same = (n: number, art: string) => Array<string>(n).fill(art);
 
-const folders = (names: string[]) => names.map((n) => ({ art: BLUE_FOLDER, name: n }));
-const IMOUNT: [Device, Device] = [
-  {
-    name: 'Disco de Windows', color: '#5ac8fa', free: '412,8 GB libres', cap: '58%', section: 'Particiones', place: 'Windows · NTFS', icon: 'drive',
-    places: [['drive', 'Windows · NTFS'], ['drive', 'Juegos · NTFS']],
-    items: folders(['Documentos', 'Fotos', 'Música', 'Videos', 'Descargas', 'Proyectos', 'Escuela', 'Respaldos', 'Viajes', 'Facturas', 'Recetas', 'Música 2010']),
-    summary: '12 elementos', hint: 'Toca algo para elegirlo. Para elegir varios, mantén ⌘ y toca.',
-    picks: [1, 3], chosen: '2 carpetas elegidas', copying: 'Copiando a tu Mac', months: false,
-  },
-  {
-    name: 'SSD de Linux', color: '#8f8bff', free: '96,4 GB libres', cap: '71%', section: 'Particiones', place: 'home · ext4', icon: 'drive',
-    places: [['drive', 'home · ext4']],
-    items: folders(['erwin', 'proyectos', 'fotos', 'backups', 'musica', 'servidor', 'docker', 'notas', 'scripts', 'videos', 'juegos', 'libros']),
-    summary: '12 elementos', hint: 'Toca algo para elegirlo. Para elegir varios, mantén ⌘ y toca.',
-    picks: [2], chosen: '1 carpeta elegida', copying: 'Copiando a tu Mac', months: false,
-  },
+const IBRIDGE_LOOK: [Look, Look] = [
+  { color: '#4f8ef7', cap: '22%', icon: 'phone', placeIcons: ['photos', 'downloads', 'docs', 'whatsapp', 'music', 'folder'], picks: [1, 4, 9], art: same(12, FOLDER), months: false },
+  { color: '#a78bfa', cap: '28%', icon: 'phone', placeIcons: ['photos', 'apps', 'folder'], picks: [0], art: MONTH_ART, months: true },
+];
+const IMOUNT_LOOK: [Look, Look] = [
+  { color: '#5ac8fa', cap: '58%', icon: 'drive', placeIcons: ['drive', 'drive'], picks: [1, 3], art: same(12, BLUE_FOLDER), months: false },
+  { color: '#8f8bff', cap: '71%', icon: 'drive', placeIcons: ['drive'], picks: [2], art: same(12, BLUE_FOLDER), months: false },
 ];
 
 export function mount(win: HTMLElement) {
@@ -82,21 +67,24 @@ export function mount(win: HTMLElement) {
   const files = $id('files'), cursor = $id('cursor'), status = $id('status');
   const transfer = $id('transfer'), tBar = $id('tBar'), tTitle = $id('tTitle'), tLeft = $id('tLeft');
   const visible = whileVisible(win);
-  const DEVICES = win.classList.contains('ib-demo--imount') ? IMOUNT : IBRIDGE;
+  const tx = readTexts<Texts>(win);
+  const looks = win.classList.contains('ib-demo--imount') ? IMOUNT_LOOK : IBRIDGE_LOOK;
+  const DEVICES = tx.devices.map((d, i): Device => ({ ...d, ...looks[i] })) as [Device, Device];
 
   const show = (key: 0 | 1) => {
     const d = DEVICES[key], other = DEVICES[key ? 0 : 1];
     win.style.setProperty('--dc', d.color);
     $id('dName').textContent = d.name; $id('dFree').textContent = d.free; $id('dCap').style.width = d.cap;
     $id('hPlaces').textContent = d.section;
-    $id('tDev').textContent = d.name; $id('tPlace').textContent = d.place;
-    $id('cDev').textContent = d.name; $id('cPlace').textContent = d.place;
+    const place = d.places[d.place];
+    $id('tDev').textContent = d.name; $id('tPlace').textContent = place;
+    $id('cDev').textContent = d.name; $id('cPlace').textContent = place;
     $id('viewBy').hidden = !d.months;
     $id('newFolder').classList.toggle('off', d.months);
-    $id('places').innerHTML = d.places.map(([ic, n]) => `<div class="it${n === d.place ? ' on' : ''}">${svg(ICONS[ic])}${n}</div>`).join('');
+    $id('places').innerHTML = d.places.map((n, i) => `<div class="it${i === d.place ? ' on' : ''}">${svg(ICONS[d.placeIcons[i]])}${n}</div>`).join('');
     $id('others').innerHTML = `<div class="it dev" id="otherDev" style="--c:${other.color}">${svg(ICONS[other.icon])}${other.name}</div>`;
-    files.innerHTML = d.items.map((it) =>
-      `<div class="f"><div class="art">${it.art}</div><b>${it.name}</b>${it.count ? `<small>${it.count}</small>` : ''}</div>`).join('');
+    files.innerHTML = d.items.map((name, i) =>
+      `<div class="f"><div class="art">${d.art[i]}</div><b>${name}</b>${d.counts ? `<small>${d.counts[i]}</small>` : ''}</div>`).join('');
     status.classList.remove('ready');
     $id('sMain').textContent = d.summary; $id('sHint').textContent = d.hint;
   };
@@ -110,15 +98,15 @@ export function mount(win: HTMLElement) {
     cursor.classList.remove('click'); void cursor.offsetWidth; cursor.classList.add('click');
   };
 
-  const copy = async (d: Device) => {
+  const copy = async () => {
     await click($id('btnCopy'));
-    tTitle.textContent = d.copying; tLeft.textContent = 'Quedan unos segundos';
+    tTitle.textContent = tx.copying; tLeft.textContent = tx.seconds;
     tBar.style.transition = 'none'; tBar.style.width = '0';
     transfer.classList.add('on');
     await sleep(60);
     tBar.style.transition = 'width 2.4s cubic-bezier(.4,0,.2,1)'; tBar.style.width = '100%';
-    await sleep(1600); tLeft.textContent = 'Ya casi termina';
-    await sleep(900); tTitle.textContent = '✓ Listo, ya está en Descargas'; tLeft.textContent = '';
+    await sleep(1600); tLeft.textContent = tx.almost;
+    await sleep(900); tTitle.textContent = tx.done; tLeft.textContent = '';
     await sleep(1500);
     transfer.classList.remove('on');
   };
@@ -130,10 +118,10 @@ export function mount(win: HTMLElement) {
       await click(el);
       el.classList.add('sel');
       status.classList.add('ready');
-      $id('sMain').textContent = n + 1 === d.picks.length ? d.chosen : `${n + 1} carpeta${n ? 's elegidas' : ' elegida'}`;
-      $id('sHint').textContent = 'También puedes arrastrar lo elegido a una carpeta del Finder';
+      $id('sMain').textContent = n + 1 === d.picks.length ? d.chosen : n ? fill(tx.selMany, { n: n + 1 }) : tx.selOne;
+      $id('sHint').textContent = tx.pickHint;
     }
-    await copy(d);
+    await copy();
   };
 
   const run = async () => {

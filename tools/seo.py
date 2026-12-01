@@ -19,6 +19,9 @@ Qué hace:
   * Genera sitemap.xml y robots.txt en la raíz de dist/.
   * Si SITE no es producción, cambia las URLs de producción que queden en el HTML
     por SITE, para que una compilación local nunca enlace a ierwinx.com.
+  * Sitio bilingüe: el inglés vive en /en/ con las mismas rutas (ver src/lib/i18n.ts). Si una página existe en
+    los dos idiomas, las dos llevan hreflang (es, en y x-default = español), og:locale y og:locale:alternate, y el
+    sitemap las enlaza entre sí. Títulos y descripciones en inglés: apps.json → en, site.json → en.
   * Al final, en todas las páginas: Content-Security-Policy y Referrer-Policy como <meta>
     (GitHub Pages no deja poner cabeceras), entre <!-- csp:start --> y <!-- csp:end -->.
 
@@ -65,7 +68,7 @@ def is_private(rel):
 
 # Privacidad y términos de cada app: públicos (las tiendas piden su URL), pero `noindex, follow` y fuera del
 # sitemap para que no compitan en buscadores con la página de la app. Soporte sí se indexa.
-LEGAL_RE = re.compile(r'[^/]+/(?:privacy|terms)\.html')
+LEGAL_RE = re.compile(r'(?:en/)?[^/]+/(?:privacy|terms)\.html')
 
 
 def is_legal(rel):
@@ -84,7 +87,6 @@ BRAND = {
 # Apps, en el orden de la home: `<slug>/index.html` → datos de apps.json.
 APPS = {app['slug'] + '/index.html': app for app in load('apps.json')}
 
-HOME_DESCRIPTION = SITE_DATA['description']
 
 
 def download_url(app):
@@ -177,6 +179,39 @@ def curso_jsonld(slug, url, description):
     }
 
 
+# ── idiomas ──────────────────────────────────────────────────────────────
+# Español en la raíz, inglés en en/ con la misma ruta. Una página en inglés existe solo si se compiló (dist/en/…).
+
+LOCALES = {'es': 'es_MX', 'en': 'en_US'}
+
+
+def lang_of(rel):
+    return 'en' if rel.startswith('en/') else 'es'
+
+
+def base_rel(rel):
+    """Ruta sin idioma: en/ibridge/index.html → ibridge/index.html."""
+    return rel[len('en/'):] if rel.startswith('en/') else rel
+
+
+def in_lang(base, lang):
+    return f'en/{base}' if lang == 'en' else base
+
+
+def alternates(rel):
+    """{idioma: URL} de las versiones de la página, o {} si solo existe en un idioma."""
+    base = base_rel(rel)
+    versions = {lang: in_lang(base, lang) for lang in LOCALES}
+    if not all(os.path.exists(os.path.join(DIST, v)) for v in versions.values()):
+        return {}
+    return {lang: url_for(v) for lang, v in versions.items()}
+
+
+def tr(data, key, lang):
+    """Texto de un JSON en el idioma de la página: en inglés sale de su bloque `en` (None si aún no está)."""
+    return (data.get('en') or {}).get(key) if lang == 'en' else data.get(key)
+
+
 # ── helpers ──────────────────────────────────────────────────────────────
 
 def url_for(rel):
@@ -207,7 +242,7 @@ def breadcrumb(items):
     }
 
 
-def app_jsonld(rel, app, description, url):
+def app_jsonld(rel, app, description, url, lang='es'):
     data = {
         '@type': 'SoftwareApplication',
         'name': app['name'],
@@ -231,7 +266,7 @@ def app_jsonld(rel, app, description, url):
         data['sameAs'] = [app['install']] + app.get('also', [])
     if app.get('free'):
         data['offers'] = {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}
-    return [data, breadcrumb([('ierwinx', SITE + '/'), (app['name'], url)])]
+    return [data, breadcrumb([('ierwinx', url_for(in_lang('index.html', lang))), (app['name'], url)])]
 
 
 # ── per-page metadata ────────────────────────────────────────────────────
@@ -241,36 +276,42 @@ def page_meta(rel, text):
     title = read_tag(text, r'<title>(.*?)</title>')
     description = read_tag(text, r'<meta\s+name="description"\s+content="([^"]*)"')
     url = url_for(rel)
+    lang = lang_of(rel)
+    home = url_for(in_lang('index.html', lang))
+    rel = base_rel(rel)   # de aquí en adelante, la ruta sin idioma (los datos de apps.json van por slug)
 
     if rel == 'index.html':
-        apps = [(a['name'], url_for(r)) for r, a in APPS.items()]
+        home_description = tr(SITE_DATA, 'description', lang) or description
+        apps = [(a['name'], url_for(in_lang(r, lang))) for r, a in APPS.items()]
         graph = [
             {
                 '@type': 'WebSite', '@id': SITE + '/#website', 'name': 'ierwinx',
-                'alternateName': SITE_DATA['alternateName'], 'url': SITE + '/', 'inLanguage': 'es',
+                'alternateName': SITE_DATA['alternateName'], 'url': SITE + '/',
+                'inLanguage': list(LOCALES) if alternates(rel) else lang,
                 'publisher': ORG_REF,
             },
             BRAND,
             {
-                '@type': 'ItemList', 'name': 'Apps de ierwinx',
+                '@type': 'ItemList', 'name': 'Apps by ierwinx' if lang == 'en' else 'Apps de ierwinx',
                 'itemListElement': [
                     {'@type': 'ListItem', 'position': i, 'name': n, 'url': u}
                     for i, (n, u) in enumerate(apps, 1)
                 ],
             },
         ]
-        return title, HOME_DESCRIPTION, 'home.jpg', 'website', graph, HOME_DESCRIPTION
+        return title, home_description, 'home.jpg', 'website', graph, tr(SITE_DATA, 'description', lang)
 
     if rel in APPS:
         app = APPS[rel]
-        title = app.get('title', title)
-        description = app.get('description', description)
-        return title, description, app['image'], 'website', app_jsonld(rel, app, description, url), app.get('description')
+        title = tr(app, 'title', lang) or title
+        description = tr(app, 'description', lang) or description
+        return (title, description, app['image'], 'website', app_jsonld(rel, app, description, url, lang),
+                tr(app, 'description', lang))
 
     # Páginas dentro de una app (privacidad, soporte, términos…): miga de pan bajo la app.
     app = APPS.get(rel.split('/')[0] + '/index.html')
     if app and '/' in rel:
-        crumbs = [('ierwinx', SITE + '/'), (app['name'], url_for(rel.split('/')[0] + '/index.html')),
+        crumbs = [('ierwinx', home), (app['name'], url_for(in_lang(rel.split('/')[0] + '/index.html', lang))),
                   (title.split(' — ')[0], url)]
         return title, description, app['image'], 'website', [breadcrumb(crumbs)], None
 
@@ -346,14 +387,19 @@ def build_block(rel, text):
     url = url_for(rel)
     img = OG + image
     alt = f'{title.split(" — ")[0].split(" · ")[0]} · ierwinx'
+    lang = lang_of(rel)
+    versions = alternates(rel)
     lines = [
         '<!-- seo:start · generado por tools/seo.py -->',
         f'<link rel="canonical" href="{url}">',
+        *[f'<link rel="alternate" hreflang="{code}" href="{href}">' for code, href in versions.items()],
+        *([f'<link rel="alternate" hreflang="x-default" href="{versions["es"]}">'] if versions else []),
         '<meta name="robots" content="noindex, follow">' if is_legal(rel)
         else '<meta name="robots" content="index, follow, max-image-preview:large">',
         f'<meta property="og:type" content="{og_type}">',
         '<meta property="og:site_name" content="ierwinx">',
-        '<meta property="og:locale" content="es_MX">',
+        f'<meta property="og:locale" content="{LOCALES[lang]}">',
+        *[f'<meta property="og:locale:alternate" content="{LOCALES[code]}">' for code in versions if code != lang],
         f'<meta property="og:url" content="{url}">',
         f'<meta property="og:title" content="{esc(title)}">',
         f'<meta property="og:description" content="{esc(description)}">',
@@ -380,7 +426,7 @@ def build_block(rel, text):
 def apply_overrides(rel, text):
     """Título y descripción mejorados donde los definimos en APPS / HOME."""
     title, description, *_rest, desc_override = page_meta(rel, text)
-    if rel in APPS and APPS[rel].get('title'):
+    if base_rel(rel) in APPS and tr(APPS[base_rel(rel)], 'title', lang_of(rel)):
         text = re.sub(r'<title>.*?</title>', f'<title>{esc(title)}</title>', text, count=1, flags=re.S)
     if desc_override:
         text = re.sub(r'(<meta\s+name="description"\s+content=")[^"]*(")',
@@ -438,7 +484,13 @@ def commit_dates():
 
 def source_of(rel):
     """Archivos fuente que generan dist/<rel>: su página de Astro o su archivo de public/. Si la página sale de
-    la plantilla src/pages/[slug]/ (privacidad, términos y soporte de las apps de Mac), la plantilla y legal.json."""
+    la plantilla src/pages/[slug]/ (privacidad, términos y soporte de las apps de Mac), la plantilla y legal.json.
+    Las dos versiones de una página bilingüe comparten fuentes: la página en español y sus textos
+    (src/data/i18n/<carpeta>.json, o home.json en la portada)."""
+    if rel.startswith('en/'):
+        return source_of(base_rel(rel)) + [f'src/pages/{rel[:-len(".html")]}.astro']
+    folder = rel.split('/')[0] if '/' in rel else 'home'
+    texts = [f'src/data/i18n/{folder}.json']
     slug = curso_de(rel)
     if slug:   # páginas de un curso: su Markdown y la plantilla que lo pinta
         partes = rel[:-len('.html')].split('/')[1:]          # [curso, (modulo,) (leccion|index)]
@@ -448,13 +500,14 @@ def source_of(rel):
         return [f'src/content/cursos/{"/".join(partes)}.md', f'src/pages/cursos/[curso]/{plantilla}.astro']
     own = [f'src/pages/{rel[:-len(".html")]}.astro', f'public/{rel}']
     if any(os.path.exists(os.path.join(ROOT, s)) for s in own):
-        return own
+        return own + texts
     name = os.path.basename(rel)[:-len('.html')]
-    return [f'src/pages/[slug]/{name}.astro', 'src/data/legal.json']
+    return [f'src/pages/[slug]/{name}.astro', 'src/data/legal.json', 'src/data/legal.en.json', 'src/data/i18n/legal.json']
 
 
 def write_sitemap(pages):
     def priority(rel):
+        rel = base_rel(rel)
         if rel == 'index.html':
             return '1.0'
         if rel in APPS or rel == 'cursos/index.html':
@@ -473,11 +526,14 @@ def write_sitemap(pages):
             continue
         # La fecha del build no sirve (todo saldría modificado hoy): usamos la del último commit de sus fuentes.
         lastmod = max((dates[s] for s in source_of(rel) if s in dates), default=today)
+        versions = alternates(rel)
+        links = ''.join(f'    <xhtml:link rel="alternate" hreflang="{code}" href="{href}"/>\n'
+                        for code, href in [*versions.items(), *([('x-default', versions['es'])] if versions else [])])
         entries.append(
-            f'  <url>\n    <loc>{url_for(rel)}</loc>\n    <lastmod>{lastmod}</lastmod>\n'
+            f'  <url>\n    <loc>{url_for(rel)}</loc>\n{links}    <lastmod>{lastmod}</lastmod>\n'
             f'    <priority>{priority(rel)}</priority>\n  </url>')
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
            + '\n'.join(entries) + '\n</urlset>\n')
     with open(os.path.join(DIST, 'sitemap.xml'), 'w', encoding='utf-8') as f:
         f.write(xml)

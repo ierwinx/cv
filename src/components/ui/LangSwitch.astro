@@ -1,0 +1,19 @@
+---
+// Botón de idioma: un enlace real a la misma página en el otro idioma (funciona sin JS y Google lo sigue).
+// No pinta nada si la página aún no tiene versión en el otro idioma (lib/i18n.ts → alternate).
+// Al hacer clic, el script de BaseLayout guarda la elección en localStorage.lang (la misma clave del CV).
+// Toma el color del texto de donde se ponga (currentColor); `class` para acomodarlo en cada nav.
+import { alternate, getLang, uiTexts } from '../../lib/i18n';
+import './lang.css';
+
+interface Props { class?: string }
+const alt = alternate(Astro.url);
+const t = uiTexts(getLang(Astro.url)).lang;
+---
+{alt && (
+  <a class:list={['ui-lang', Astro.props.class]} href={alt.href} hreflang={alt.lang} lang={alt.lang}
+     data-lang-to={alt.lang} aria-label={t.switchLabel} title={t.switchLabel}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+    <span>{t.switch}</span>
+  </a>
+)}

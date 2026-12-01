@@ -1,16 +1,19 @@
 ---
 // iXML en modo dividido, con expansión de abreviaturas (scripts/home/xml.ts; lo monta scripts/pages/home.ts).
 import Window from '../mockups/Window.astro';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/home.json';
+const t = pick(texts, getLang(Astro.url)).xml;
 ---
 <Window class="window--xml">
-  <Fragment slot="title">biblioteca.xml — <em id="xmlState">Abierto</em></Fragment>
+  <Fragment slot="title">{t.title} — <em id="xmlState">{t.opened}</em></Fragment>
   <div class="data-toolbar">
-    <span class="seg" id="xmlSeg"><b>Texto</b><b>Visual</b><b class="on">Dividido</b></span>
-    <span class="valid">✓ XML válido</span>
+    <span class="seg" id="xmlSeg"><b>{t.segs[0]}</b><b>{t.segs[1]}</b><b class="on">{t.segs[2]}</b></span>
+    <span class="valid">{t.valid}</span>
   </div>
   <div class="xml-split">
     <ul class="xml-tree" id="xmlTree"></ul>
-    <pre class="xml-code" id="xmlCode"></pre>
+    <pre class="xml-code" id="xmlCode" data-texts={JSON.stringify(t.texts)}></pre>
   </div>
-  <div class="data-foot"><span id="xmlFoot">Árbol y texto, sincronizados</span><span class="ok">✓ 0 bytes reescritos</span></div>
+  <div class="data-foot"><span id="xmlFoot">{t.foot}</span><span class="ok">{t.ok}</span></div>
 </Window>

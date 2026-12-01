@@ -10,6 +10,16 @@ import { initMagnetic, tilt } from '../core/pointer';
 import { initReveal } from '../core/reveal';
 import { onScrollProgress } from '../core/scroll';
 import { initCursorGlow } from '../core/cursor';
+import { readTexts } from '../core/texts';
+
+// Datos de la demo y la terminal en el idioma de la página: los pone la página al compilar en data-texts (data/i18n/irar.json → js)
+// La ventana de la demo imita la interfaz de la app, que hoy solo está en español; sus nombres de archivo sí se traducen.
+type Texts = {
+  locale: string; archive: string;
+  files: [string, number, number, 0 | 1][]; added: [string, number, number];
+  term: string[][];
+};
+const T = readTexts<Texts>($("main")!);
 
 // Fondo «aurora»: manchas de color que se mueven despacio
 (() => {
@@ -54,10 +64,10 @@ const progressBar = $(".progress span")!;
 onScrollProgress((p) => progressBar.style.setProperty("--p", String(p)));
 initCursorGlow({ el: $<HTMLElement>(".cursor-glow")!, x: "--x", y: "--y" });
 
-// Contadores animados: data-decimals y data-suffix, formato es-MX
+// Contadores animados: data-decimals y data-suffix, formato del idioma de la página
 const animateCount = (el: HTMLElement) => countUp(el, {
   duration: 1600,
-  format: (v, e) => v.toLocaleString("es-MX", { minimumFractionDigits: +(e.dataset.decimals || 0), maximumFractionDigits: +(e.dataset.decimals || 0) }) + (e.dataset.suffix || ""),
+  format: (v, e) => v.toLocaleString(T.locale, { minimumFractionDigits: +(e.dataset.decimals || 0), maximumFractionDigits: +(e.dataset.decimals || 0) }) + (e.dataset.suffix || ""),
 });
 
 // Aparición al hacer scroll (con escalonado por grupo)
@@ -119,12 +129,7 @@ let typed = false;
 function typeTerminal() {
   if (typed) return; typed = true;
   const pre = $("#terminal-text")!;
-  const script = [
-    ["p", "$ ", "c", "java -jar app.jar\n"], ["m", "Hola desde iRar: sin recurso\n\n"],
-    ["m", "# En iRar: abre app.jar, arrastra saludo.txt y listo.\n"], ["k", "✓ JAR actualizado · verificado\n\n"],
-    ["p", "$ ", "c", "java -jar app.jar\n"], ["m", "Hola desde iRar: mensaje añadido 🎉\n\n"],
-    ["p", "$ ", "c", "jar tf ofuscado.jar\n"], ["m", "p/a.class\np/A.class   ← ambos se conservan\n"],
-  ];
+  const script = T.term;
   const parts = script.flatMap((line) => { const out: [string, string][] = []; for (let i = 0; i < line.length; i += 2) out.push([line[i], line[i + 1]]); return out; });
   if (reduced) { pre.innerHTML = parts.map(([c, t]) => `<span class="${c}">${t}</span>`).join(""); return; }
   let part = 0, char = 0, html = "";
@@ -151,14 +156,11 @@ function runDemo() {
   const FOLDER = '<svg class="dir" viewBox="0 0 24 24"><path d="M3 6.5A2 2 0 0 1 5 4.5h4.2l2 2.2H19a2 2 0 0 1 2 2V17.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
   const DOC = '<svg class="doc" viewBox="0 0 24 24"><path d="M13.5 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V8zM13.5 3v5h5"/></svg>';
   type Item = { name: string; mb: number; comp: number; dir?: boolean };
-  const files: Item[] = [
-    { name: "Diseños", mb: 0, comp: 0, dir: true }, { name: "Código", mb: 0, comp: 0, dir: true },
-    { name: "portada-final.png", mb: 8.4, comp: 8.1 }, { name: "presentación.mov", mb: 312, comp: 298.5 },
-    { name: "informe-2026.pdf", mb: 2.1, comp: 1.7 }, { name: "intro.flac", mb: 36.7, comp: 35.9 },
-    { name: "app-release.jar", mb: 14.9, comp: 14.2 }, { name: "notas.md", mb: 0.012, comp: 0.004 },
-  ];
-  const added: Item = { name: "nuevo-boceto.sketch", mb: 4.2, comp: 3.9 };
-  // Tamaños como ByteCountFormatter en español: «8,4 MB», «12 KB»
+  const files: Item[] = T.files.map(([name, mb, comp, dir]) => ({ name, mb, comp, dir: !!dir }));
+  const [addedName, addedMb, addedComp] = T.added;
+  const added: Item = { name: addedName, mb: addedMb, comp: addedComp };
+  const archiveName = T.archive, previewName = files[4].name;
+  // Tamaños como ByteCountFormatter de la app (en español): «8,4 MB», «12 KB»
   const fmt = (mb: number) => mb < 1 ? `${Math.round(mb * 1000)} KB` : `${mb.toLocaleString("es-MX", { maximumFractionDigits: 1 }).replace(".", ",")} MB`;
   const rows = $("#demo-rows")!, demo = $("#demo")!, fly = $("#fly")!, insp = $(".mac-insp", demo)!;
   const foot = $("#demo-foot")!, total = $("#demo-total")!, count = $("#demo-count")!, size = $("#demo-size")!;
@@ -178,7 +180,7 @@ function runDemo() {
     const f = index === null ? null : list[index];
     foot.textContent = `${list.length} elementos${f ? " · 1 seleccionados" : ""}`;
     insp.classList.toggle("has-sel", !!f && !f.dir);
-    name.textContent = f ? f.name : "Proyecto-final.7z";
+    name.textContent = f ? f.name : archiveName;
     kind.textContent = f ? "Selección actual" : "Archivo 7z";
     if (f) { sel.textContent = fmt(f.mb); comp.textContent = fmt(f.comp); }
     extract.lastChild!.textContent = f ? "Extraer selección…" : "Extraer todo…";
@@ -213,14 +215,14 @@ function runDemo() {
   const loop = async () => {
     show(); await pause(1500);
     select(4); await pause(900);
-    await work("Preparando vista previa…", 900); done("Vista previa de informe-2026.pdf"); await pause(1300);
+    await work("Preparando vista previa…", 900); done(`Vista previa de ${previewName}`); await pause(1300);
     select(6); await pause(700); await press(extract);
     flyOut(rows.children[6]); await work("Extrayendo 1 elemento…", 1300); done("1 elemento extraído en Descargas"); await pause(1300);
     select(null); await press(tool);
-    await work("Añadiendo 1 elemento a Proyecto-final.7z…", 1100); await work("Verificando el 7z antes de reemplazarlo…", 900);
+    await work(`Añadiendo 1 elemento a ${archiveName}…`, 1100); await work("Verificando el 7z antes de reemplazarlo…", 900);
     list.push(added);
     const row = document.createElement("div"); row.className = "mac-row"; row.innerHTML = rowHTML(added); rows.appendChild(row);
-    summary(); select(list.length - 1); done("Proyecto-final.7z actualizado y verificado"); await pause(2800);
+    summary(); select(list.length - 1); done(`${archiveName} actualizado y verificado`); await pause(2800);
     if (!reduced) loop();
   };
   loop();

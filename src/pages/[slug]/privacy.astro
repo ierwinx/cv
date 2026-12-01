@@ -1,34 +1,41 @@
 ---
-// Política de privacidad de cada app de Mac (Super Pets, iLegato, iSyntonic y La Baraja tienen la suya). Datos: data/legal.json.
+// Política de privacidad de cada app de Mac (Super Pets, iLegato, iSyntonic y La Baraja tienen la suya). Datos: data/legal.json
+// (y su traducción legal.en.json); textos fijos: data/i18n/legal.json. Bilingüe: /en/<app>/privacy.html es su envoltorio.
 import LegalShell from '../../components/legal/LegalShell.astro';
-import { legalPaths, type LegalProps } from '../../lib/legal';
+import { getLegal, legalPaths, type LegalProps } from '../../lib/legal';
+import { getLang, pick } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
+import texts from '../../data/i18n/legal.json';
 import PrivacyOwner from '../../components/legal/PrivacyOwner.astro';
 import PrivacyClosing from '../../components/legal/PrivacyClosing.astro';
 
 export const getStaticPaths = legalPaths;
-const { app, legal } = Astro.props as LegalProps;
+const { app } = Astro.props as LegalProps;
+const lang = getLang(Astro.url);
+const legal = getLegal(app.slug, lang);
+const t = pick(texts, lang).privacy;
+const v = { name: app.name };
 ---
-<LegalShell app={app} title={`Política de privacidad — ${app.name}`}
-            description={`Política de privacidad de ${app.name}: qué guarda en tu Mac, qué permisos pide y por qué el desarrollador no recibe tus datos.`}
-            eyebrow="Legal" heading="Política de" accent="privacidad" updated={legal.updated}>
-  <div class="lg-callout reveal"><b>En resumen:</b> <Fragment set:html={legal.summary} /></div>
+<LegalShell app={app} title={fill(t.title, v)} description={fill(t.description, v)}
+            eyebrow={t.eyebrow} heading={t.heading} accent={t.accent} updated={legal.updated}>
+  <div class="lg-callout reveal"><b>{t.summary}</b> <Fragment set:html={legal.summary} /></div>
 
   <PrivacyOwner name={app.name} />
 
-  <h2>Lo que el desarrollador no recibe</h2>
-  <p>{app.name} no tiene cuentas de usuario ni servidores del desarrollador. No envía al desarrollador ningún dato: ni tu nombre, ni tu correo, ni tus archivos, ni identificadores del Mac, ni cómo usas la app. No incluye publicidad, analíticas ni rastreo.</p>
+  <h2>{t.noneH}</h2>
+  <p>{fill(t.noneP, v)}</p>
   <p set:html={legal.network} />
 
-  <h2>Información que vive en tu Mac</h2>
-  <p>Para funcionar, {app.name} guarda en tu Mac:</p>
+  <h2>{t.savesH}</h2>
+  <p>{fill(t.savesIntro, v)}</p>
   <ul>{legal.saves.map((s) => <li set:html={s} />)}</ul>
-  <p>Nada de esto sale de tu Mac, salvo en las copias de seguridad que tú hagas (por ejemplo, Time Machine).</p>
+  <p>{t.savesOutro}</p>
 
-  <h2>Permisos</h2>
-  <ul>{legal.permissions.map(([t, d]) => <li><b>{t}:</b> <Fragment set:html={d} /></li>)}</ul>
+  <h2>{t.permissionsH}</h2>
+  <ul>{legal.permissions.map(([title, d]) => <li><b>{title}:</b> <Fragment set:html={d} /></li>)}</ul>
 
-  <h2>Diagnósticos de Apple</h2>
-  <p>Si en Ajustes del Sistema → Privacidad y seguridad → Análisis y mejoras aceptas compartir análisis con Apple, macOS puede enviar a Apple reportes de fallos. Ese tratamiento se rige por la <a href="https://www.apple.com/legal/privacy/" rel="noopener">política de privacidad de Apple</a>; el desarrollador no recibe datos que te identifiquen.</p>
+  <h2>{t.diagH}</h2>
+  <p set:html={t.diagP} />
 
   <PrivacyClosing name={app.name} />
 </LegalShell>

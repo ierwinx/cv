@@ -9,6 +9,13 @@ import { initReveal, onceVisible } from '../core/reveal';
 import { initScrollProgress } from '../core/scroll';
 import { initCursorGlow } from '../core/cursor';
 import { initMagnetic, tilt } from '../core/pointer';
+import { readTexts } from '../core/texts';
+
+// Textos y formatos en el idioma de la página: los pone la página al compilar en data-texts (data/i18n/icsv.json → js)
+const T = readTexts<{
+  thousands: string; decimal: string; sampleDate: string; term: string[]; names: string[]; cities: string[];
+  fields: [string, string, string][]; downloading: string; copied: string; copyFail: string;
+}>($(".hero")!);
 
 (() => {
 
@@ -43,8 +50,7 @@ import { initMagnetic, tilt } from '../core/pointer';
   stage.addEventListener("pointerleave", scrollTilt);
 
   /* ---- Live grid ---- */
-  const names = ["Ana López", "Carlos Ruiz", "Mariana Ortiz", "Diego Fernández", "Lucía Gómez", "Javier Torres", "Sofía Ramírez", "Pablo Díaz", "Valeria Cruz", "Andrés Molina", "Camila Rojas", "Emilio Vargas", "Renata Silva", "Tomás Herrera"];
-  const cities = ["Monterrey", "Madrid", "Bogotá", "CDMX", "Buenos Aires", "Lima", "Santiago", "Sevilla", "Guadalajara", "Quito", "Valencia", "Montevideo"];
+  const { names, cities } = T;
   const pad = (n: number) => String(n).padStart(5, "0");
   const rnd = <T,>(a: T[]) => a[Math.random() * a.length | 0];
   const tbody = $<HTMLTableSectionElement>("#grid tbody")!;
@@ -54,7 +60,7 @@ import { initMagnetic, tilt } from '../core/pointer';
     const d = new Date(2026, Math.random() * 12 | 0, 1 + (Math.random() * 28 | 0));
     const cells = [
       ["gut", id], ["num", pad(id)], ["", rnd(names)], ["", rnd(cities)],
-      ["hide-sm", pad(Math.random() * 99999 | 0)], ["num", (Math.random() * 9000 + 50).toFixed(2).replace(".", ",")],
+      ["hide-sm", pad(Math.random() * 99999 | 0)], ["num", (Math.random() * 9000 + 50).toFixed(2).replace(".", T.decimal)],
       ["hide-sm", d.toISOString().slice(0, 10)]
     ];
     tr.innerHTML = cells.map(([c, v]) => `<td class="${c}">${v}</td>`).join("");
@@ -62,8 +68,8 @@ import { initMagnetic, tilt } from '../core/pointer';
   };
   for (let i = 0; i < 14; i++) tbody.appendChild(mkRow());
 
-  // Contador rápido de filas, como al abrir un archivo grande. Separador de miles: espacio fino (1 048 576)
-  const thin = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u2009");
+  // Contador rápido de filas, como al abrir un archivo grande. Separador de miles del idioma: espacio fino en español (1 048 576), coma en inglés
+  const thin = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, T.thousands);
   count($("#rowcount")!, { duration: 1600, format: thin });
 
   // Moving selection + typing into a cell.
@@ -93,7 +99,7 @@ import { initMagnetic, tilt } from '../core/pointer';
       }
       await sleep(500);
       const td = cellAt(sel.r, sel.c);
-      const val = sel.c === 2 ? rnd(names) : sel.c === 3 ? rnd(cities) : sel.c === 5 ? (Math.random() * 9000).toFixed(2).replace(".", ",") : sel.c === 1 ? pad(Math.random() * 99999 | 0) : "2026-10-07";
+      const val = sel.c === 2 ? rnd(names) : sel.c === 3 ? rnd(cities) : sel.c === 5 ? (Math.random() * 9000).toFixed(2).replace(".", T.decimal) : sel.c === 1 ? pad(Math.random() * 99999 | 0) : T.sampleDate;
       if (td) await typeInto(td, val);
       // Append a row as if pressing ↩ on the last one.
       await sleep(500);
@@ -119,20 +125,12 @@ import { initMagnetic, tilt } from '../core/pointer';
   when($("#speedo")!, () => setTimeout(() => $$("#speedo i").forEach(i => i.style.width = i.dataset.w + "%"), 200));
 
   // Terminal sniffer
-  const termLines: [string, number][] = [
-    ['<span class="c">$ open</span> exportacion_excel.txt', 0],
-    ['Codificación &nbsp;<span class="k">UTF-16 LE</span> <span class="c">(BOM)</span> <span class="ok">✓</span>', 1],
-    ['Separador &nbsp;&nbsp;&nbsp;<span class="k">tabulador</span> <span class="ok">✓</span>', 1],
-    ['Comillas &nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"</span> · escape <span class="k">""</span> <span class="ok">✓</span>', 1],
-    ['Fin de línea <span class="k">CRLF</span> <span class="ok">✓</span>', 1],
-    ['Encabezado &nbsp;&nbsp;<span class="k">sí</span> <span class="c">(fila 1)</span> <span class="ok">✓</span>', 1],
-    ['<span class="ok">→ 248 913 filas listas en 0,08 s</span>', 2]
-  ];
+  const termLines = T.term;
   const term = $("#term")!;
   const runTerm = async () => {
     while (true) {
       term.replaceChildren();
-      for (const [l] of termLines) {
+      for (const l of termLines) {
         await sleep(420);
         const d = document.createElement("div"); d.innerHTML = l;
         d.style.opacity = "0"; d.style.transform = "translateX(-6px)"; d.style.transition = "all .35s";
@@ -141,7 +139,7 @@ import { initMagnetic, tilt } from '../core/pointer';
       await sleep(4200);
     }
   };
-  when(term, () => { if (reduce) term.innerHTML = termLines.map(l => `<div>${l[0]}</div>`).join(""); else runTerm(); });
+  when(term, () => { if (reduce) term.innerHTML = termLines.map(l => `<div>${l}</div>`).join(""); else runTerm(); });
 
   // Keycaps pressing
   const kbds = $$("#keys kbd");
@@ -162,14 +160,7 @@ import { initMagnetic, tilt } from '../core/pointer';
   });
 
   /* ---- Fidelity demo ---- */
-  const fields = [
-    ["Código", "00123", "123"],
-    ["Fecha", "2026-03-04", "04/03/2026"],
-    ["Importe", "1,50", "1.5"],
-    ["Teléfono", "+5215512345678", "5.21551E+12"],
-    ["Referencia", "1E5", "100000"],
-    ["Gen", "MARCH1", "1-mar"]
-  ];
+  const { fields } = T;
   const badrows = $("#badrows")!, goodrows = $("#goodrows")!;
   fields.forEach(([l, ok]) => {
     badrows.insertAdjacentHTML("beforeend", `<div class="vs-row"><span class="lbl">${l}</span><span class="val">${ok}</span></div>`);
@@ -211,13 +202,13 @@ import { initMagnetic, tilt } from '../core/pointer';
       count: 90, colors: ["#2fe0bd", "#1c9e86", "#ff9f00", "#ffc35c", "#ffffff"], spread: "radial",
       gravity: .35, drag: .985, decay: .009, spin: .3, width: [5, 11], glyphs: [",", ";", "|", "\""],
     });
-    showToast(`🎉 Descargando iCSV ${b.dataset.appVersion ?? ""} — ábrelo y arrastra iCSV a Aplicaciones`);
+    showToast(T.downloading);
   }));
 
   /* ---- Copy checksum ---- */
   const checksum = $("#checksum")!;
   checksum.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(checksum.dataset.sha!); showToast("SHA-256 copiado al portapapeles"); }
-    catch { showToast("No se pudo copiar el SHA-256"); }
+    try { await navigator.clipboard.writeText(checksum.dataset.sha!); showToast(T.copied); }
+    catch { showToast(T.copyFail); }
   });
 })();

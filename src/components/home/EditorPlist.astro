@@ -1,14 +1,17 @@
 ---
 // iPlist editando un Info.plist (scripts/home/plist.ts; lo monta scripts/pages/home.ts).
 import Window from '../mockups/Window.astro';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/home.json';
+const t = pick(texts, getLang(Astro.url)).plist;
 ---
 <Window class="window--plist">
-  <Fragment slot="title">Info.plist — <em id="plistState">Editado</em></Fragment>
+  <Fragment slot="title">Info.plist — <em id="plistState">{t.edited}</em></Fragment>
   <div class="data-toolbar">
-    <span class="seg" id="plistSeg"><b class="on">XML</b><b>Binario</b></span>
-    <span class="search">⌕ Buscar claves y valores</span>
+    <span class="seg" id="plistSeg"><b class="on">{t.xml}</b><b>{t.binary}</b></span>
+    <span class="search">{t.search}</span>
   </div>
-  <div class="plist-head"><span>Clave</span><span>Tipo</span><span>Valor</span></div>
-  <ul class="plist-rows" id="plistRows"></ul>
-  <div class="data-foot"><span id="plistFoot">⌘Z deshace cualquier cambio</span><span class="ok">0 líneas de diff</span></div>
+  <div class="plist-head">{t.head.map((h) => <span>{h}</span>)}</div>
+  <ul class="plist-rows" id="plistRows" data-texts={JSON.stringify(t.texts)}></ul>
+  <div class="data-foot"><span id="plistFoot">{t.foot}</span><span class="ok">{t.diff}</span></div>
 </Window>

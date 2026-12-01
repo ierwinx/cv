@@ -13,8 +13,19 @@ import Grain from '../../components/ui/Grain.astro';
 import Icon from '../../components/ui/Icon.astro';
 import Faq from '../../components/sections/Faq.astro';
 import { getLegal } from '../../lib/legal';
+import { getLang, localize, pick } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
+import texts from '../../data/i18n/irar.json';
 
 const app = getApp('irar');
+const lang = getLang(Astro.url);
+const t = pick(texts, lang);
+// En /en/irar/ las rutas relativas del español ya no apuntan a la carpeta de la app
+const rel = (file: string) => (lang === 'en' ? `/irar/${file}` : file);
+const support = lang === 'en' ? localize('/irar/support.html', lang) : 'support.html';
+// Datos de la demo y de la terminal, ya en el idioma de la página (los lee el script)
+const jsTexts = JSON.stringify(t.js);
+const archive = t.magic.archive;
 
 // Íconos de la demo: dibujos en SVG de los SF Symbols que usa la ventana real de iRar (ContentView.swift)
 const SF = {
@@ -47,58 +58,57 @@ const SF = {
 
   <GlyphField app={app} />
 
-  <Nav app={app} home="#inicio" links={[['#magia', 'Cómo funciona'], ['#formatos', 'Formatos'], ['#velocidad', 'Velocidad'], ['#dev', 'Desarrolladores'], ['#privacidad', 'Privacidad']]}>
-    <img slot="logo" src="assets/icono-256.webp" alt="" width="36" height="36">
+  <Nav app={app} home="#inicio" links={t.nav as [string, string][]}>
+    <img slot="logo" src={rel('assets/icono-256.webp')} alt="" width="36" height="36">
   </Nav>
 
-  <main id="contenido">
+  <main id="contenido" data-texts={jsTexts}>
     <!-- HERO -->
     <section id="inicio" class="hero">
       <div class="hero-copy">
         <h1 class="reveal"><span class="sr-only">{app.name}: </span>
-          <span class="line">Comprime el mundo.</span>
-          <span class="line gradient-text">Ábrelo todo.</span>
+          <span class="line">{t.hero.lines[0]}</span>
+          <span class="line gradient-text">{t.hero.lines[1]}</span>
         </h1>
-        <p class="lead reveal">ZIP, RAR, 7z, TAR, GZIP, BZIP2, XZ y Zstandard. Edita JAR y AAR sin extraerlos.
-          Contraseñas AES-256, archivos en partes y verificación de cada byte. Todo en tu Mac, sin nubes ni esperas.</p>
+        <p class="lead reveal">{t.hero.lead}</p>
         <div class="hero-actions reveal">
           <Button href="#descargar">
             <Icon name="apple" />
-            Descargar para Mac
+            {t.hero.download}
           </Button>
         </div>
         <ul class="hero-stats reveal">
-          <li><b data-count="14">0</b><span>formatos</span></li>
-          <li><b data-count="134" data-suffix="×">0</b><span>más rápido con ZSTD que XZ</span></li>
-          <li><b data-count="100" data-suffix=" %">0</b><span>local y privado</span></li>
+          <li><b data-count="14">0</b><span>{t.hero.stats[0][0]}</span></li>
+          <li><b data-count="134" data-suffix={t.hero.stats[1][1]}>0</b><span>{t.hero.stats[1][0]}</span></li>
+          <li><b data-count="100" data-suffix={t.hero.stats[2][1]}>0</b><span>{t.hero.stats[2][0]}</span></li>
         </ul>
       </div>
 
       <div class="hero-stage" aria-hidden="true">
         <div class="orbit orbit-a">
-          <img src="assets/doc-zip.webp" alt="" width="160" height="160"><img src="assets/doc-rar.webp" alt="" width="160" height="160"><img src="assets/doc-7z.webp" alt="" width="160" height="160">
+          <img src={rel('assets/doc-zip.webp')} alt="" width="160" height="160"><img src={rel('assets/doc-rar.webp')} alt="" width="160" height="160"><img src={rel('assets/doc-7z.webp')} alt="" width="160" height="160">
         </div>
         <div class="orbit orbit-b">
-          <img src="assets/doc-tar.webp" alt="" width="160" height="160"><img src="assets/doc-gz.webp" alt="" width="160" height="160"><img src="assets/doc-zst.webp" alt="" width="160" height="160">
+          <img src={rel('assets/doc-tar.webp')} alt="" width="160" height="160"><img src={rel('assets/doc-gz.webp')} alt="" width="160" height="160"><img src={rel('assets/doc-zst.webp')} alt="" width="160" height="160">
         </div>
         <div class="icon-card tilt">
           <div class="halo"></div>
-          <img src="assets/icono-256.webp" alt="Icono de iRar" width="256" height="256">
+          <img src={rel('assets/icono-256.webp')} alt={t.hero.iconAlt} width="256" height="256">
         </div>
       </div>
-      <a class="scroll-hint" href="#magia" aria-label="Seguir bajando"><span></span></a>
+      <a class="scroll-hint" href="#magia" aria-label={t.hero.scrollHint}><span></span></a>
     </section>
 
     <!-- MAGIC DEMO -->
     <section id="magia" class="section magic">
       <header class="section-head reveal">
-        <p class="kicker">Cómo funciona</p>
-        <h2>Explora sin extraer.<br><span class="gradient-text">Edita sin miedo.</span></h2>
-        <p>iRar abre el archivo, te muestra su interior al instante y solo toca el original cuando el resultado ya está verificado.</p>
+        <p class="kicker">{t.magic.kicker}</p>
+        <h2>{t.magic.title}<br><span class="gradient-text">{t.magic.accent}</span></h2>
+        <p>{t.magic.sub}</p>
       </header>
 
       <!-- La ventana real de iRar (ContentView.swift): barra lateral, explorador con su tabla e inspector -->
-      <div class="mac reveal" id="demo" aria-label="Demostración: iRar explorando Proyecto-final.7z">
+      <div class="mac reveal" id="demo" aria-label={fill(t.magic.demoAria, { archive })}>
         <aside class="mac-side">
           <div class="mac-lights" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="mac-brand">
@@ -111,9 +121,9 @@ const SF = {
           <span class="mac-item on"><svg viewBox="0 0 24 24" set:html={SF.archivebox} />Explorar</span>
           <span class="mac-item"><svg viewBox="0 0 24 24" set:html={SF.waveform} />Operaciones</span>
           <p class="mac-sec">RECIENTES</p>
-          <span class="mac-item"><svg viewBox="0 0 24 24" set:html={SF.zipper} />Fotos.tar.zst</span>
-          <span class="mac-item"><svg viewBox="0 0 24 24" set:html={SF.zipper} />app-release.jar</span>
-          <span class="mac-item"><svg viewBox="0 0 24 24" set:html={SF.zipper} />Respaldo.rar</span>
+          <span class="mac-item"><svg viewBox="0 0 24 24" set:html={SF.zipper} />{t.magic.recents[0]}</span>
+          <span class="mac-item"><svg viewBox="0 0 24 24" set:html={SF.zipper} />{t.magic.recents[1]}</span>
+          <span class="mac-item"><svg viewBox="0 0 24 24" set:html={SF.zipper} />{t.magic.recents[2]}</span>
           <div class="mac-side-foot">
             <span class="mac-default"><svg viewBox="0 0 24 24" set:html={SF.seal} />ZIP, RAR, 7z y TAR · Se abren con iRar</span>
             <span class="mac-seg" aria-hidden="true"><i class="on"><svg viewBox="0 0 24 24" set:html={SF.desktop} /></i><i><svg viewBox="0 0 24 24" set:html={SF.sun} /></i><i><svg viewBox="0 0 24 24" set:html={SF.moon} /></i></span>
@@ -122,7 +132,7 @@ const SF = {
 
         <div class="mac-main">
           <div class="mac-toolbar">
-            <b>Proyecto-final.7z</b>
+            <b>{archive}</b>
             <span class="mac-tools" aria-hidden="true">
               <i><svg viewBox="0 0 24 24" set:html={SF.folder} /></i><i><svg viewBox="0 0 24 24" set:html={SF.plus} /></i><i id="demo-tool-add"><svg viewBox="0 0 24 24" set:html={SF.addDoc} /></i><i><svg viewBox="0 0 24 24" set:html={SF.extract} /></i><i class="on"><svg viewBox="0 0 24 24" set:html={SF.sidebarRight} /></i>
             </span>
@@ -130,7 +140,7 @@ const SF = {
           <div class="mac-content">
             <div class="mac-explorer">
               <div class="mac-path">
-                <svg viewBox="0 0 24 24" set:html={SF.house} /><span>Proyecto-final.7z</span>
+                <svg viewBox="0 0 24 24" set:html={SF.house} /><span>{archive}</span>
                 <span class="mac-search"><svg viewBox="0 0 24 24" set:html={SF.search} />Buscar en el archivo</span>
               </div>
               <div class="mac-table">
@@ -144,7 +154,7 @@ const SF = {
                 <p class="mac-sec">INFORMACIÓN</p>
                 <div class="mac-insp-head">
                   <svg viewBox="0 0 24 24" id="demo-icon" set:html={SF.zipper} />
-                  <b id="demo-name">Proyecto-final.7z</b><small id="demo-kind">Archivo 7z</small>
+                  <b id="demo-name">{archive}</b><small id="demo-kind">Archivo 7z</small>
                 </div>
                 <dl>
                   <dt>Elementos</dt><dd id="demo-count">0</dd>
@@ -171,93 +181,95 @@ const SF = {
         <div class="fly-layer" id="fly"></div>
       </div>
 
+      {t.magic.note && <p class="footnote">{t.magic.note}</p>}
+
       <div class="steps">
-        <div class="step reveal"><b>01</b><h3>Abre</h3><p>Doble clic, ⌘O o arrastra el archivo. Las partes y contraseñas se piden solo si hacen falta.</p></div>
-        <div class="step reveal"><b>02</b><h3>Explora</h3><p>Navega carpetas, busca y previsualiza con ⌘Y sin descomprimir nada.</p></div>
-        <div class="step reveal"><b>03</b><h3>Edita</h3><p>Añade, renombra o elimina. Trabaja en una copia privada y verifica antes de reemplazar.</p></div>
-        <div class="step reveal"><b>04</b><h3>Extrae</h3><p>Todo o solo lo que arrastres a Finder. Si cancelas, no queda nada a medias.</p></div>
+        <div class="step reveal"><b>01</b><h3>{t.magic.steps[0].title}</h3><p>{t.magic.steps[0].text}</p></div>
+        <div class="step reveal"><b>02</b><h3>{t.magic.steps[1].title}</h3><p>{t.magic.steps[1].text}</p></div>
+        <div class="step reveal"><b>03</b><h3>{t.magic.steps[2].title}</h3><p>{t.magic.steps[2].text}</p></div>
+        <div class="step reveal"><b>04</b><h3>{t.magic.steps[3].title}</h3><p>{t.magic.steps[3].text}</p></div>
       </div>
     </section>
 
     <!-- FORMATS GRID -->
     <section class="section" id="formatos">
       <header class="section-head reveal">
-        <p class="kicker">Un solo lugar</p>
-        <h2>Catorce formatos.<br><span class="gradient-text">Una sola app.</span></h2>
-        <p>Abre lo que te manden y crea lo que necesites. Cada formato con su motor oficial, integrado dentro de iRar.</p>
+        <p class="kicker">{t.formats.kicker}</p>
+        <h2>{t.formats.title}<br><span class="gradient-text">{t.formats.accent}</span></h2>
+        <p>{t.formats.sub}</p>
       </header>
       <div class="formats">
         <article class="format tilt reveal" data-glow>
-          <img src="assets/doc-zip.webp" alt="" width="160" height="160"><h3>ZIP</h3>
-          <p>Crear, editar, AES-256, ZIP64 y partes <code>.z01</code>.</p>
-          <ul class="caps"><li>Abrir</li><li>Crear</li><li>Editar</li><li>Contraseña</li><li>Partes</li></ul>
+          <img src={rel('assets/doc-zip.webp')} alt="" width="160" height="160"><h3>ZIP</h3>
+          <p set:html={t.formats.cards[0].text} />
+          <ul class="caps">{t.formats.cards[0].caps.map((c) => <li>{c}</li>)}</ul>
         </article>
         <article class="format tilt reveal" data-glow>
-          <img src="assets/doc-rar.webp" alt="" width="160" height="160"><h3>RAR</h3>
-          <p>RAR4 y RAR5 con UnRAR oficial: explora y extrae, también con contraseña, nombres cifrados y en partes.</p>
-          <ul class="caps"><li>Abrir</li><li>Crear</li><li>Extraer</li><li>Contraseña</li><li>Partes</li><li>Autoextraíbles</li></ul>
+          <img src={rel('assets/doc-rar.webp')} alt="" width="160" height="160"><h3>RAR</h3>
+          <p set:html={t.formats.cards[1].text} />
+          <ul class="caps">{t.formats.cards[1].caps.map((c) => <li>{c}</li>)}</ul>
         </article>
         <article class="format tilt reveal" data-glow>
-          <img src="assets/doc-7z.webp" alt="" width="160" height="160"><h3>7z</h3>
-          <p>7-Zip 26 integrado: LZMA2 multinúcleo, nombres cifrados, <code>.7z.001</code>.</p>
-          <ul class="caps"><li>Abrir</li><li>Crear</li><li>Editar</li><li>Contraseña</li><li>Partes</li></ul>
+          <img src={rel('assets/doc-7z.webp')} alt="" width="160" height="160"><h3>7z</h3>
+          <p set:html={t.formats.cards[2].text} />
+          <ul class="caps">{t.formats.cards[2].caps.map((c) => <li>{c}</li>)}</ul>
         </article>
         <article class="format tilt reveal" data-glow>
-          <img src="assets/doc-tar.webp" alt="" width="160" height="160"><h3>TAR</h3>
-          <p>Sin comprimir o con GZIP, BZIP2, XZ y Zstandard, en un solo paso.</p>
-          <ul class="caps"><li>Abrir</li><li>Crear</li><li>Editar</li><li>4 compresiones</li></ul>
+          <img src={rel('assets/doc-tar.webp')} alt="" width="160" height="160"><h3>TAR</h3>
+          <p set:html={t.formats.cards[3].text} />
+          <ul class="caps">{t.formats.cards[3].caps.map((c) => <li>{c}</li>)}</ul>
         </article>
         <article class="format tilt reveal" data-glow>
-          <img src="assets/doc-zst.webp" alt="" width="160" height="160"><h3>Zstandard</h3>
-          <p>El compresor moderno de Meta, usando todos los núcleos de tu Mac.</p>
-          <ul class="caps"><li>.tar.zst</li><li>.zst</li><li>Multinúcleo</li></ul>
+          <img src={rel('assets/doc-zst.webp')} alt="" width="160" height="160"><h3>Zstandard</h3>
+          <p set:html={t.formats.cards[4].text} />
+          <ul class="caps">{t.formats.cards[4].caps.map((c) => <li>{c}</li>)}</ul>
         </article>
         <article class="format tilt reveal java" data-glow>
-          <div class="java-badges"><b>JAR</b><b>AAR</b><b>WAR</b><b>EAR</b></div><h3>Java y Android</h3>
-          <p>Edita paquetes sin extraerlos. APK y AAB, para inspeccionar sin romper su firma.</p>
-          <ul class="caps"><li>Editar</li><li>Ofuscados</li><li>Firmados</li><li>APK solo lectura</li></ul>
+          <div class="java-badges"><b>JAR</b><b>AAR</b><b>WAR</b><b>EAR</b></div><h3>{t.formats.cards[5].title}</h3>
+          <p>{t.formats.cards[5].text}</p>
+          <ul class="caps">{t.formats.cards[5].caps.map((c) => <li>{c}</li>)}</ul>
         </article>
       </div>
-      <p class="footnote reveal">RAR es un formato propietario: iRar lo lee con UnRAR oficial; para crear RAR usa usamos el programa RAR de RARLAB.</p>
+      <p class="footnote reveal">{t.formats.footnote}</p>
     </section>
 
     <!-- BENTO -->
     <section class="section">
       <header class="section-head reveal">
-        <p class="kicker">Hecho con obsesión</p>
-        <h2>Pequeños detalles.<br><span class="gradient-text">Gran tranquilidad.</span></h2>
+        <p class="kicker">{t.bento.kicker}</p>
+        <h2>{t.bento.title}<br><span class="gradient-text">{t.bento.accent}</span></h2>
       </header>
       <div class="bento">
         <article class="tile tile-wide reveal" data-glow>
           <div class="tile-icon">🔐</div>
-          <h3>AES-256 y nombres ocultos</h3>
-          <p>En 7z también se cifra la lista de archivos: sin la contraseña no se ve ni qué hay dentro. iRar abre igual los RAR con nombres cifrados. Acepta «ñ» y acentos escritos desde cualquier teclado.</p>
-          <div class="cipher" aria-hidden="true"><span>informe-final.pdf</span><span class="scramble" data-text="informe-final.pdf"></span></div>
+          <h3>{t.bento.aes.title}</h3>
+          <p>{t.bento.aes.text}</p>
+          <div class="cipher" aria-hidden="true"><span>{t.bento.aes.file}</span><span class="scramble" data-text={t.bento.aes.file}></span></div>
         </article>
         <article class="tile reveal" data-glow>
-          <div class="tile-icon">✂️</div><h3>En partes</h3>
-          <p>Divide en 10 MB, 100 MB, 650 MB o 2 GB, y vuelve a unirlos con un clic.</p>
+          <div class="tile-icon">✂️</div><h3>{t.bento.parts.title}</h3>
+          <p>{t.bento.parts.text}</p>
           <div class="parts" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </article>
         <article class="tile reveal" data-glow>
-          <div class="tile-icon">✅</div><h3>Verificado</h3>
-          <p>Cada archivo creado se descomprime y se compara CRC32 contra el original antes de guardarse.</p>
+          <div class="tile-icon">✅</div><h3>{t.bento.verified.title}</h3>
+          <p>{t.bento.verified.text}</p>
         </article>
         <article class="tile reveal" data-glow>
-          <div class="tile-icon">🧲</div><h3>Arrastra a Finder</h3>
-          <p>Saca solo lo que necesitas, directamente al Escritorio o a cualquier carpeta.</p>
+          <div class="tile-icon">🧲</div><h3>{t.bento.drag.title}</h3>
+          <p>{t.bento.drag.text}</p>
         </article>
         <article class="tile reveal" data-glow>
-          <div class="tile-icon">🛑</div><h3>Cancela sin restos</h3>
-          <p>Interrumpe cuando quieras: el destino queda limpio y el original intacto.</p>
+          <div class="tile-icon">🛑</div><h3>{t.bento.cancel.title}</h3>
+          <p>{t.bento.cancel.text}</p>
         </article>
         <article class="tile tile-wide reveal" data-glow>
           <div class="tile-icon">🧱</div>
-          <h3>Gigante, pero ligero</h3>
-          <p>Archivos de más de 4 GiB y 65 536 entradas, leídos por bloques de 256 KiB: nunca se carga todo en memoria.</p>
+          <h3>{t.bento.light.title}</h3>
+          <p>{t.bento.light.text}</p>
           <div class="meter-row">
-            <div class="meter"><span>Memoria al comprimir 256 MiB</span><div class="meter-bar"><i data-width="3.5"></i></div><b><em data-count="9.2" data-decimals="1">0</em> MiB</b></div>
-            <div class="meter old"><span>Antes de optimizar</span><div class="meter-bar"><i data-width="100"></i></div><b>265.9 MiB</b></div>
+            <div class="meter"><span>{t.bento.light.mem}</span><div class="meter-bar"><i data-width="3.5"></i></div><b><em data-count="9.2" data-decimals="1">0</em> MiB</b></div>
+            <div class="meter old"><span>{t.bento.light.before}</span><div class="meter-bar"><i data-width="100"></i></div><b>265.9 MiB</b></div>
           </div>
         </article>
       </div>
@@ -266,9 +278,9 @@ const SF = {
     <!-- SPEED -->
     <section id="velocidad" class="section speed">
       <header class="section-head reveal">
-        <p class="kicker">Velocidad real</p>
-        <h2>Medido, no prometido.</h2>
-        <p>Los mismos 256 MiB comprimidos en cada formato, uno por uno, en un Mac M1. Verificación incluida; mediana de 3 pasadas.</p>
+        <p class="kicker">{t.speed.kicker}</p>
+        <h2>{t.speed.title}</h2>
+        <p>{t.speed.sub}</p>
       </header>
       <div class="race reveal" id="race">
         <div class="lane"><span class="name">TAR.ZST</span><div class="track"><i data-time="0.23"></i></div><b>0.23 s</b></div>
@@ -278,30 +290,28 @@ const SF = {
         <div class="lane"><span class="name">RAR</span><div class="track"><i data-time="5.83"></i></div><b>5.83 s</b></div>
         <div class="lane"><span class="name">TAR.XZ</span><div class="track"><i data-time="30.8"></i></div><b>30.8 s</b></div>
         <div class="lane"><span class="name">TAR.BZ2</span><div class="track"><i data-time="45.9"></i></div><b>45.9 s</b></div>
-        <button class="ui-btn ui-btn-ghost ui-btn-sm" id="race-again" type="button">↻ Repetir carrera</button>
+        <button class="ui-btn ui-btn-ghost ui-btn-sm" id="race-again" type="button">{t.speed.again}</button>
       </div>
       <div class="numbers">
-        <div class="number reveal"><b><em data-count="0.16" data-decimals="2">0</em> s</b><span>extraer 256 MiB de ZIP</span></div>
-        <div class="number reveal"><b><em data-count="4" >0</em> GiB+</b><span>en un solo archivo, probado en USB exFAT</span></div>
-        <div class="number reveal"><b><em data-count="65536">0</em></b><span>entradas en un archivo</span></div>
+        <div class="number reveal"><b><em data-count="0.16" data-decimals="2">0</em> s</b><span>{t.speed.numbers[0]}</span></div>
+        <div class="number reveal"><b><em data-count="4" >0</em> GiB+</b><span>{t.speed.numbers[1]}</span></div>
+        <div class="number reveal"><b><em data-count="65536">0</em></b><span>{t.speed.numbers[2]}</span></div>
       </div>
     </section>
 
     <!-- DEV -->
     <section id="dev" class="section dev">
       <div class="dev-copy reveal">
-        <p class="kicker">Para desarrolladores</p>
-        <h2>Tu JAR, editado.<br><span class="gradient-text">Y sigue funcionando.</span></h2>
-        <p>Abre un <code>.jar</code>, añade un recurso, renombra o elimina, y vuelve a ejecutarlo. iRar respeta las clases ofuscadas que solo cambian en mayúsculas (<code>a.class</code> y <code>A.class</code>) y te avisa antes de tocar un JAR firmado.</p>
+        <p class="kicker">{t.dev.kicker}</p>
+        <h2>{t.dev.title}<br><span class="gradient-text">{t.dev.accent}</span></h2>
+        <p set:html={t.dev.text} />
         <ul class="checks">
-          <li>JAR, AAR, WAR y EAR editables</li>
-          <li>APK y AAB para inspeccionar sin romper su firma</li>
-          <li>Doble clic en un JAR sigue abriendo Java: iRar aparece en «Abrir con»</li>
+          {t.dev.checks.map((c) => <li>{c}</li>)}
         </ul>
       </div>
       <div class="terminal reveal" id="terminal">
-        <div class="window-bar"><i></i><i></i><i></i><span>zsh — ~/proyecto</span></div>
-        <pre id="terminal-text" aria-label="Ejemplo de terminal"></pre>
+        <div class="window-bar"><i></i><i></i><i></i><span>{t.dev.term}</span></div>
+        <pre id="terminal-text" aria-label={t.dev.termAria}></pre>
       </div>
     </section>
 
@@ -311,30 +321,30 @@ const SF = {
         <svg viewBox="0 0 120 140"><path d="M60 6 110 26v38c0 34-22 58-50 70C32 122 10 98 10 64V26z"/><path class="check" d="M38 70l15 15 30-32"/></svg>
       </div>
       <div class="privacy-copy reveal">
-        <p class="kicker">Privacidad</p>
-        <h2>Tus archivos no salen de tu Mac.</h2>
-        <p>Sin cuentas, sin subidas, sin telemetría. iRar funciona en el sandbox de macOS y solo accede a lo que tú eliges. Las contraseñas viven en memoria y desaparecen al cerrar.</p>
+        <p class="kicker">{t.privacy.kicker}</p>
+        <h2>{t.privacy.title}</h2>
+        <p>{t.privacy.text}</p>
       </div>
     </section>
 
     <!-- DOWNLOAD -->
     <section id="preguntas" class="section">
       <div class="reveal">
-        <p class="kicker">Preguntas</p>
-        <h2>Lo que más<br><span class="gradient-text">se pregunta.</span></h2>
+        <p class="kicker">{t.faq.kicker}</p>
+        <h2>{t.faq.title}<br><span class="gradient-text">{t.faq.accent}</span></h2>
       </div>
-      <Faq items={getLegal('irar').faq} />
+      <Faq items={getLegal('irar', lang).faq} />
     </section>
 
-    <DownloadCta app={app} icon="assets/icono-256.webp" title="Lleva iRar" accent="a tu Mac."
-                 sub="Gratis. Abre, crea y edita tus archivos comprimidos sin salir del Finder."
-                 requirements={['macOS 26 o posterior', 'Apple Silicon e Intel', 'Firmado por Developer ID']}>
-      <DownloadButton app={app} size="lg">Descargar iRar {app.version}</DownloadButton>
-      <Button href="support.html" variant="ghost" size="lg">Soporte</Button>
+    <DownloadCta app={app} icon={rel('assets/icono-256.webp')} title={t.cta.title} accent={t.cta.accent}
+                 sub={t.cta.sub}
+                 requirements={t.cta.requirements}>
+      <DownloadButton app={app} size="lg">{fill(t.cta.button, { version: app.version })}</DownloadButton>
+      <Button href={support} variant="ghost" size="lg">{t.cta.support}</Button>
     </DownloadCta>
   </main>
 
-  <Footer app={app} giant tagline="Hecho con Swift y SwiftUI. Motores: 7-Zip (LGPL), UnRAR (licencia UnRAR), Zstandard (BSD), minizip-ng (zlib) y libarchive (BSD). RAR es una marca de RARLAB; iRar no está afiliado a RARLAB." />
+  <Footer app={app} giant tagline={t.tagline} />
 
 <script>import '../../scripts/pages/irar';</script>
 </AppPage>

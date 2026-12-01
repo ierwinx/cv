@@ -5,6 +5,7 @@
 import '../../styles/tokens.css';
 import './footer.css';
 import { downloadUrl, type App } from '../../lib/apps';
+import { getLang, localize, uiTexts } from '../../lib/i18n';
 
 interface Props {
   app: App;
@@ -13,15 +14,18 @@ interface Props {
   extra?: [href: string, label: string][];  // enlaces de más en Legal (p. ej. «Eliminar cuenta»)
 }
 const { app, tagline, giant = false, extra = [] } = Astro.props;
-const base = `/${app.slug}/`;
+const lang = getLang(Astro.url);
+const t = uiTexts(lang).app.footer;
+const base = localize(`/${app.slug}/`, lang);
+const page = (name: string) => localize(`/${app.slug}/${name}`, lang);
 const get: [string, string][] = [
   ...(app.install ? [[app.install, 'App Store'] as [string, string]] : []),
   ...(app.play ? [[app.play, 'Google Play'] as [string, string]] : []),
-  ...(app.release ? [[downloadUrl(app), `Descargar ${app.version ? `v${app.version}` : ''}`.trim()] as [string, string]] : []),
+  ...(app.release ? [[downloadUrl(app), `${t.download} ${app.version ? `v${app.version}` : ''}`.trim()] as [string, string]] : []),
 ];
 const legal: [string, string][] = app.legal
-  ? [[`${base}privacy.html`, 'Privacidad'], [`${base}terms.html`, 'Términos de uso'], [`${base}support.html`, 'Soporte'], [`${base}support.html#contacto`, 'Contacto'], ...extra]
-  : [[`/contacto/?app=${app.slug}`, '¿Problemas? Escríbeme'], ...extra];
+  ? [[page('privacy.html'), t.privacy], [page('terms.html'), t.terms], [page('support.html'), t.support], [page('support.html#contacto'), t.contact], ...extra]
+  : [[localize(`/contacto/?app=${app.slug}`, lang), t.troubles], ...extra];
 ---
 <footer class="ui-footer">
   <div class="ui-footer-inner">
@@ -29,19 +33,19 @@ const legal: [string, string][] = app.legal
       <a href={base}><img src={app.home?.logo ?? app.icon} alt="" width="32" height="32"> {app.name}</a>
       <p>{tagline}</p>
     </div>
-    <nav class="ui-footer-links" aria-label="App">
-      <h4>App</h4>
+    <nav class="ui-footer-links" aria-label={t.app}>
+      <h4>{t.app}</h4>
       <ul>
-        <li><a href={base}>Inicio</a></li>
+        <li><a href={base}>{t.home}</a></li>
         {get.map(([href, label]) => <li><a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener' : undefined}>{label}</a></li>)}
-        <li><a href="/">Más apps</a></li>
+        <li><a href={localize('/', lang)}>{t.moreApps}</a></li>
       </ul>
     </nav>
-    <nav class="ui-footer-links" aria-label="Legal">
-      <h4>{app.legal ? 'Legal' : 'Ayuda'}</h4>
+    <nav class="ui-footer-links" aria-label={t.legal}>
+      <h4>{app.legal ? t.legal : t.help}</h4>
       <ul>{legal.map(([href, label]) => <li><a href={href}>{label}</a></li>)}</ul>
     </nav>
   </div>
   {giant && <div class="ui-footer-giant" aria-hidden="true">{app.name}</div>}
-  <div class="ui-footer-bottom">© {new Date().getFullYear()} {app.name} · por <a href="/">ierwinx</a></div>
+  <div class="ui-footer-bottom">© {new Date().getFullYear()} {app.name} · {t.by} <a href={localize('/', lang)}>ierwinx</a></div>
 </footer>

@@ -11,6 +11,7 @@ import { initGlyphs } from '../core/glyphs';
 import { frameLoop } from '../core/loop';
 import { initContactForms } from '../core/contact';
 import { initCursorGlow } from '../core/cursor';
+import { readTexts } from '../core/texts';
 import { initScrollProgress } from '../core/scroll';
 
 const body = document.body;
@@ -157,21 +158,23 @@ $$('[data-glow]').forEach((el) => glowWatch.observe(el));
 (() => {
   const svg = $('#eqSvg');
   if (!svg) return;
-  const presets: Record<string, number[]> = {
-    'Metalcore': [6, 5, 3, -1, -3, -1, 2, 4, 4, 3],
-    'Deathcore': [6, 6, 4, -1, -3, -2, 1, 4, 3, 1],
-    'Grindcore': [4, 5, 3, 0, -1, 1, 3, 3, 1, 0],
-    'Post-hardcore': [4, 4, 2, -1, -2, 0, 3, 4, 3, 2],
-    'Nu metal': [6, 6, 3, -1, -3, -2, 1, 3, 4, 3],
-    'Midwest emo': [1, 2, 2, 1, 0, 1, 2, 4, 4, 3],
-    'Punk': [2, 3, 3, 1, 1, 2, 3, 3, 2, 1],
-    'Metal': [5, 4, 2, 0, -3, -2, 1, 4, 5, 4],
-    'Rock': [5, 4, 3, 1, -1, -1, 1, 3, 4, 5],
-    'Hip-Hop': [5, 4, 2, 3, -1, -1, 1, -1, 2, 3],
-    'Electrónica': [5, 4, 1, 0, -2, 2, 1, 1, 4, 5],
-    'Jazz': [4, 3, 1, 2, -1, -1, 0, 1, 3, 4],
-    'Plano': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  };
+  // Curvas en dB por banda, en el orden de los nombres de data-texts (presets); los nombres los pone la página en su idioma
+  const gains: number[][] = [
+    [6, 5, 3, -1, -3, -1, 2, 4, 4, 3],   // Metalcore
+    [6, 6, 4, -1, -3, -2, 1, 4, 3, 1],   // Deathcore
+    [4, 5, 3, 0, -1, 1, 3, 3, 1, 0],     // Grindcore
+    [4, 4, 2, -1, -2, 0, 3, 4, 3, 2],    // Post-hardcore
+    [6, 6, 3, -1, -3, -2, 1, 3, 4, 3],   // Nu metal
+    [1, 2, 2, 1, 0, 1, 2, 4, 4, 3],      // Midwest emo
+    [2, 3, 3, 1, 1, 2, 3, 3, 2, 1],      // Punk
+    [5, 4, 2, 0, -3, -2, 1, 4, 5, 4],    // Metal
+    [5, 4, 3, 1, -1, -1, 1, 3, 4, 5],    // Rock
+    [5, 4, 2, 3, -1, -1, 1, -1, 2, 3],   // Hip-Hop
+    [5, 4, 1, 0, -2, 2, 1, 1, 4, 5],     // Electrónica
+    [4, 3, 1, 2, -1, -1, 0, 1, 3, 4],    // Jazz
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],      // Plano
+  ];
+  const { presets: names } = readTexts<{ presets: string[] }>(svg.closest<HTMLElement>('.eq-box')!);
   const H = 300, mid = 150, unit = 150 / 12;
   const xs = Array.from({ length: 10 }, (_, i) => 50 + i * 100);
   const curve = $('#eqCurve')!, area = $('#eqArea')!, dotsG = $('#eqDots')!, barsG = $('#eqBars')!;
@@ -184,7 +187,7 @@ $$('[data-glow]').forEach((el) => glowWatch.observe(el));
   };
   const dots = xs.map((x) => { const c = svgEl('circle', { cx: x, r: 9 }); c.classList.add('dot'); dotsG.append(c); return c; });
   const bars = Array.from({ length: 40 }, (_, i) => { const r = svgEl('rect', { x: i * 25 + 3, width: 19, rx: 4 }); barsG.append(r); return r; });
-  let current = presets.Metalcore.slice(), target = current.slice();
+  let current = gains[0].slice(), target = current.slice();
 
   // Catmull-Rom → Bézier: la misma curva suave que dibuja la app
   const path = (pts: number[][]) => {
@@ -222,13 +225,13 @@ $$('[data-glow]').forEach((el) => glowWatch.observe(el));
     render(t);
     if (visible && !reduced) requestAnimationFrame(tick);
   }
-  Object.keys(presets).forEach((key, i) => {
+  names.forEach((key, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = key;
     if (i === 0) b.classList.add('on');
     b.addEventListener('click', () => {
-      target = presets[key].slice();
+      target = gains[i].slice();
       name.textContent = key;
       $$('button', chips).forEach((x) => x.classList.toggle('on', x === b));
       if (reduced) { current = target.slice(); render(0); }
@@ -242,13 +245,7 @@ $$('[data-glow]').forEach((el) => glowWatch.observe(el));
 (() => {
   const el = $('#siriText');
   if (!el) return;
-  const lines = [
-    'Oye Siri, pon Bad Omens en iLegato',
-    'Pon el álbum Rescue de Silverstein',
-    'Pon metalcore en iLegato',
-    'Pon música en Legato',
-    'Reanuda iLegato',
-  ];
+  const { lines } = readTexts<{ lines: string[] }>(el.closest<HTMLElement>('[data-texts]')!);
   if (reduced) { el.textContent = `"${lines[0]}"`; return; }
   let line = 0, ch = 0, deleting = false, visible = false;
   let timer: ReturnType<typeof setTimeout> | null = null;

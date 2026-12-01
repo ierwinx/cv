@@ -13,34 +13,42 @@ import '../../styles/pages/ijson.css';
 import Icon from '../../components/ui/Icon.astro';
 import Faq from '../../components/sections/Faq.astro';
 import { getLegal } from '../../lib/legal';
+import { getLang, localize, pick } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
+import texts from '../../data/i18n/ijson.json';
 
 const app = getApp('ijson');
+const lang = getLang(Astro.url);
+const t = pick(texts, lang);
+// En /en/ijson/ las rutas relativas del español ya no apuntan a la carpeta de la app
+const rel = (file: string) => (lang === 'en' ? `/ijson/${file}` : file);
+const support = lang === 'en' ? localize('/ijson/support.html', lang) : 'support.html';
+// Lo que necesita el script del navegador, ya en el idioma de la página
+const jsTexts = JSON.stringify({ js: t.js, keys: t.keys.list, locale: t.perf.locale });
 ---
 <AppPage slug="ijson" skipTo="top">
 <GlyphField app={app} id="field" colors="--k-object,--k-array,--k-string,--k-number,--k-bool,--muted" />
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<Nav app={app} links={[['#por-que', 'Por qué'], ['#fidelidad', 'Fidelidad'], ['#rendimiento', 'Rendimiento'], ['#atajos', 'Atajos']]}>
-  <img slot="logo" src="app-icon.webp" alt="" width="36" height="36">
+<Nav app={app}  links={t.nav as [string, string][]}>
+  <img slot="logo" src={rel('app-icon.webp')} alt="" width="36" height="36">
 </Nav>
 
-<main id="top">
+<main id="top" data-texts={jsTexts}>
   <div class="wrap">
     <div class="inner hero">
       <div>
-        <h1><span class="sr-only">{app.name}: </span><span class="brace">{'{'}</span> Edita JSON <span class="grad">sin perder ni un byte.</span> <span class="brace">{'}'}</span></h1>
-        <p class="lede">iJson abre, edita y exporta JSON en tu Mac. Cambia entre árbol y texto con una tecla, abre archivos de 100 MB en menos de medio segundo y guarda tu archivo tal como estaba.</p>
+        <h1><span class="sr-only">{app.name}: </span><span class="brace">{'{'}</span> {t.hero.title} <span class="grad">{t.hero.accent}</span> <span class="brace">{'}'}</span></h1>
+        <p class="lede">{t.hero.lede}</p>
         <div class="cta-row">
           <DownloadButton app={app}>
             <Icon name="download-tray" />
-            Descargar para Mac <small>.dmg · {app.size}</small>
+            {t.hero.download}{" "}<small>.dmg · {app.size}</small>
           </DownloadButton>
-          <Button href="#fidelidad" variant="ghost">Probar la demo</Button>
+          <Button href="#fidelidad" variant="ghost">{t.hero.demo}</Button>
         </div>
         <ul class="facts">
-          <li>Apple Silicon</li>
-          <li>Firmado y notarizado por Apple</li>
-          <li>Cero dependencias</li>
+          {t.hero.facts.map((f) => <li>{f}</li>)}
         </ul>
       </div>
 
@@ -48,14 +56,14 @@ const app = getApp('ijson');
         <div class="window" id="win">
           <div class="titlebar">
             <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
-            <span class="doc-name">pedido.json</span>
-            <div class="seg" id="seg" data-mode="tree" role="group" aria-label="Modo">
+            <span class="doc-name">{t.win.doc}</span>
+            <div class="seg" id="seg" data-mode="tree" role="group" aria-label={t.win.modeAria}>
               <span class="pill" aria-hidden="true"></span>
               <button type="button" id="mode-tree" aria-pressed="true">Árbol ⌘1</button>
               <button type="button" id="mode-text" aria-pressed="false">Texto ⌘2</button>
             </div>
           </div>
-          <div class="pane" id="pane" tabindex="0" aria-label="Vista previa del documento"></div>
+          <div class="pane" id="pane" tabindex="0" aria-label={t.win.paneAria}></div>
           <div class="status">
             <span class="ok">✓ JSON válido</span>
             <span id="st-size">—</span>
@@ -63,49 +71,49 @@ const app = getApp('ijson');
             <span class="path" id="st-path">$</span>
           </div>
         </div>
-        <p class="hint">Es interactivo: despliega nodos, selecciona filas y cambia de modo.</p>
+        <p class="hint">{t.win.hint}{t.win.note && ` ${t.win.note}`}</p>
       </div>
     </div>
   </div>
 
   <section id="por-que" class="wrap">
     <div class="inner">
-      <div class="kicker">Por qué iJson</div>
-      <h2 class="reveal">Hace una sola cosa, y la hace muy rápido.</h2>
-      <p class="sub reveal">Crear, abrir, editar y exportar JSON. Sin paneles que no usas, sin cuentas y sin un navegador escondido dentro de la app.</p>
+      <div class="kicker">{t.why.kicker}</div>
+      <h2 class="reveal">{t.why.title}</h2>
+      <p class="sub reveal">{t.why.sub}</p>
 
       <div class="bento">
         <article class="card wide reveal">
-          <h3>Árbol y texto, el mismo documento</h3>
-          <p>Edita claves, valores y tipos en el árbol: inserta, duplica, mueve y pega nodos. O escribe a mano con colores de sintaxis. Cambias de vista con ⌘1 y ⌘2.</p>
+          <h3>{t.why.modes.title}</h3>
+          <p>{t.why.modes.text}</p>
           <div class="viz mini-modes">
-            <div class="m"><span class="badge k-object">{'{'} {'}'}</span> usuarios <span style="color:var(--muted)">→</span> <span class="badge k-string">abc</span> "Ana"</div>
-            <div class="m"><span class="t-key">"nombre"</span><span class="t-p">: </span><span class="t-str">"Ana"</span><span class="t-p">,</span></div>
+            <div class="m"><span class="badge k-object">{'{'} {'}'}</span> {t.why.modes.users} <span style="color:var(--muted)">→</span> <span class="badge k-string">abc</span> "{t.why.modes.ana}"</div>
+            <div class="m"><span class="t-key">"{t.why.modes.name}"</span><span class="t-p">: </span><span class="t-str">"{t.why.modes.ana}"</span><span class="t-p">,</span></div>
           </div>
         </article>
         <article class="card reveal">
-          <h3>Tu formato, intacto</h3>
-          <p>Si abres y guardas sin tocar el árbol, el archivo sale con los mismos bytes. El orden de las claves y números como <code>1.0</code> se quedan como están.</p>
+          <h3>{t.why.intact.title}</h3>
+          <p set:html={t.why.intact.text} />
           <div class="viz"><span class="chip">1.0 → 1.0</span> <span class="chip">2⁶⁴ → 2⁶⁴</span></div>
         </article>
         <article class="card reveal">
-          <h3>Errores con dirección exacta</h3>
-          <p>Valida mientras escribes y te dice la línea y la columna. «Ir al error» te lleva allí.</p>
-          <div class="viz"><span class="t-key">"total"</span><span class="t-p">: </span><span class="t-num squiggle">12,5</span><br><span class="err-pill">Línea 4, columna 13</span></div>
+          <h3>{t.why.errors.title}</h3>
+          <p>{t.why.errors.text}</p>
+          <div class="viz"><span class="t-key">"total"</span><span class="t-p">: </span><span class="t-num squiggle">12,5</span><br><span class="err-pill">{t.why.errors.pill}</span></div>
         </article>
         <article class="card reveal">
-          <h3>Archivos grandes de verdad</h3>
-          <p>Abre 100 MB en unos 0,42 s y expande un nodo con un millón de hijos sin esperar. Aguanta 100 000 niveles de anidamiento.</p>
-          <div class="viz"><span class="chip">100 MB · 0,42 s</span></div>
+          <h3>{t.why.big.title}</h3>
+          <p>{t.why.big.text}</p>
+          <div class="viz"><span class="chip">{t.why.big.chip}</span></div>
         </article>
         <article class="card reveal">
-          <h3>Deshaz todo</h3>
-          <p>Cada edición guarda solo su paso inverso, así que deshacer cuesta lo mismo en un archivo de 1 KB que en uno de 100 MB.</p>
-          <div class="viz undo"><span>insertar</span><span>renombrar</span><span>⌘Z</span></div>
+          <h3>{t.why.undo.title}</h3>
+          <p>{t.why.undo.text}</p>
+          <div class="viz undo"><span>{t.why.undo.insert}</span><span>{t.why.undo.rename}</span><span>⌘Z</span></div>
         </article>
         <article class="card wide reveal">
-          <h3>Una app de Mac de verdad</h3>
-          <p>Hecha con Swift 6 y SwiftUI, sin dependencias de terceros. Pestañas nativas, Revertir, Guardar como, búsqueda del sistema y modo oscuro, como cualquier app de macOS.</p>
+          <h3>{t.why.native.title}</h3>
+          <p>{t.why.native.text}</p>
           <div class="viz" style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip">Swift 6</span><span class="chip">SwiftUI</span><span class="chip">TextKit 2</span><span class="chip">Apple Silicon</span></div>
         </article>
       </div>
@@ -114,26 +122,26 @@ const app = getApp('ijson');
 
   <section id="fidelidad" class="wrap">
     <div class="inner">
-      <div class="kicker">Fidelidad</div>
-      <h2 class="reveal">Otros editores reescriben tu JSON. iJson no.</h2>
-      <p class="sub reveal">La mayoría de herramientas pasan el JSON por <code>JSON.parse</code> o <code>JSONSerialization</code>. Eso redondea enteros grandes, convierte <code>120.50</code> en <code>120.5</code> y reordena claves. Edita el ejemplo y compara.</p>
+      <div class="kicker">{t.fidelity.kicker}</div>
+      <h2 class="reveal">{t.fidelity.title}</h2>
+      <p class="sub reveal" set:html={t.fidelity.sub} />
 
       <div class="lab">
         <div class="panel">
-          <div class="panel-head">Tu JSON <span class="chip">editable</span></div>
-          <label for="src" style="position:absolute;left:-9999px">JSON de entrada</label>
+          <div class="panel-head">{t.fidelity.yours} <span class="chip">{t.fidelity.editable}</span></div>
+          <label for="src" style="position:absolute;left:-9999px">{t.fidelity.srcLabel}</label>
           <textarea id="src" spellcheck="false"></textarea>
         </div>
         <div class="panel bad">
-          <div class="panel-head">Parser típico <span class="chip">JSON.parse</span></div>
+          <div class="panel-head">{t.fidelity.typical} <span class="chip">JSON.parse</span></div>
           <pre id="out-generic"></pre>
           <div class="verdict" id="v-generic"></div>
         </div>
         <div class="panel good">
           <div class="panel-head">iJson
-            <div class="mini-seg" role="group" aria-label="Estilo">
-              <button type="button" id="st-pretty" aria-pressed="true">Bonito</button>
-              <button type="button" id="st-compact" aria-pressed="false">Compacto</button>
+            <div class="mini-seg" role="group" aria-label={t.fidelity.styleAria}>
+              <button type="button" id="st-pretty" aria-pressed="true">{t.fidelity.pretty}</button>
+              <button type="button" id="st-compact" aria-pressed="false">{t.fidelity.compact}</button>
             </div>
           </div>
           <pre id="out-ijson"></pre>
@@ -145,50 +153,50 @@ const app = getApp('ijson');
 
   <section id="rendimiento" class="wrap">
     <div class="inner">
-      <div class="kicker">Rendimiento</div>
-      <h2 class="reveal">Medido, no prometido.</h2>
-      <p class="sub reveal">Cifras de <code>JSONBench</code>, el banco de pruebas del proyecto, en un Mac con Apple Silicon y build Release.</p>
+      <div class="kicker">{t.perf.kicker}</div>
+      <h2 class="reveal">{t.perf.title}</h2>
+      <p class="sub reveal" set:html={t.perf.sub} />
       <div class="perf">
         <div class="card">
-          <h3>Rendimiento del núcleo</h3>
+          <h3>{t.perf.core}</h3>
           <div class="bars" style="margin-top:18px">
-            <div class="bar-row"><span class="lbl">Leer (parse)</span><span class="val"><span data-count="235">235</span><small>MB/s</small></span><div class="track-bar"><div class="fill" style="--w:58.75%"></div></div></div>
-            <div class="bar-row"><span class="lbl">Escribir compacto</span><span class="val"><span data-count="270">270</span><small>MB/s</small></span><div class="track-bar"><div class="fill" style="--w:67.5%"></div></div></div>
-            <div class="bar-row"><span class="lbl">Escribir bonito</span><span class="val"><span data-count="350">350</span><small>MB/s</small></span><div class="track-bar"><div class="fill" style="--w:87.5%"></div></div></div>
+            <div class="bar-row"><span class="lbl">{t.perf.read}</span><span class="val"><span data-count="235">235</span><small>MB/s</small></span><div class="track-bar"><div class="fill" style="--w:58.75%"></div></div></div>
+            <div class="bar-row"><span class="lbl">{t.perf.writeCompact}</span><span class="val"><span data-count="270">270</span><small>MB/s</small></span><div class="track-bar"><div class="fill" style="--w:67.5%"></div></div></div>
+            <div class="bar-row"><span class="lbl">{t.perf.writePretty}</span><span class="val"><span data-count="350">350</span><small>MB/s</small></span><div class="track-bar"><div class="fill" style="--w:87.5%"></div></div></div>
             <div class="axis"><span>0</span><span>100</span><span>200</span><span>300</span><span>400 MB/s</span></div>
           </div>
         </div>
         <div class="stats">
-          <div class="stat"><div class="num"><span data-count="0.42" data-dec="2">0,42</span><small> s</small></div><p>Abrir un archivo de 100 MB</p></div>
-          <div class="stat"><div class="num"><span data-count="18">18</span><small> ms</small></div><p>Expandir un nodo con 1 millón de hijos</p></div>
-          <div class="stat"><div class="num"><span data-count="0.2" data-dec="1">0,2</span><small> ms</small></div><p>Editar un valor y ver el cambio</p></div>
-          <div class="stat"><div class="num"><span data-count="100000">100 000</span></div><p>Niveles de anidamiento sin que la app se caiga</p></div>
+          <div class="stat"><div class="num"><span data-count="0.42" data-dec="2">{t.perf.num.dec2}</span><small> s</small></div><p>{t.perf.open}</p></div>
+          <div class="stat"><div class="num"><span data-count="18">18</span><small> ms</small></div><p>{t.perf.expand}</p></div>
+          <div class="stat"><div class="num"><span data-count="0.2" data-dec="1">{t.perf.num.dec1}</span><small> ms</small></div><p>{t.perf.edit}</p></div>
+          <div class="stat"><div class="num"><span data-count="100000">{t.perf.num.big}</span></div><p>{t.perf.levels}</p></div>
         </div>
       </div>
-      <p class="note">Una edición tarda bastante menos que un fotograma de pantalla (16 ms).</p>
+      <p class="note">{t.perf.note}</p>
     </div>
   </section>
 
   <section id="atajos" class="wrap">
     <div class="inner">
-      <div class="kicker">Teclado</div>
-      <h2 class="reveal">Todo a un atajo de distancia.</h2>
-      <p class="sub reveal">Están en el menú «JSON» y en el menú contextual de cada nodo.</p>
+      <div class="kicker">{t.keys.kicker}</div>
+      <h2 class="reveal">{t.keys.title}</h2>
+      <p class="sub reveal">{t.keys.sub}</p>
       <div class="keys" id="keys"></div>
     </div>
   </section>
 
   <section class="wrap">
     <div class="inner">
-      <div class="kicker">Alcance</div>
-      <h2 class="reveal">Lo que deja fuera también es una ventaja.</h2>
-      <p class="sub reveal">Cada función que no está es una que no te estorba ni ralentiza la app.</p>
+      <div class="kicker">{t.scope.kicker}</div>
+      <h2 class="reveal">{t.scope.title}</h2>
+      <p class="sub reveal">{t.scope.sub}</p>
       <div class="scope">
-        <div class="card yes"><h3>Hace</h3><ul>
-          <li>Abrir .json</li><li>Crear desde cero</li><li>Editar en árbol</li><li>Editar como texto</li><li>Validar en vivo</li><li>Embellecer</li><li>Compactar</li><li>Exportar bonito o compacto</li><li>Deshacer y rehacer</li><li>Copiar ruta del nodo</li>
+        <div class="card yes"><h3>{t.scope.does}</h3><ul>
+          {t.scope.yes.map((x) => <li>{x}</li>)}
         </ul></div>
-        <div class="card no"><h3>No hace</h3><ul>
-          <li>JSON5 / comentarios</li><li>JSON Schema</li><li>JSONPath</li><li>Comparar archivos</li><li>Convertir a YAML / CSV</li><li>Descargar de la red</li><li>Plugins</li>
+        <div class="card no"><h3>{t.scope.doesnt}</h3><ul>
+          {t.scope.no.map((x) => <li>{x}</li>)}
         </ul></div>
       </div>
     </div>
@@ -196,24 +204,24 @@ const app = getApp('ijson');
 
   <section id="preguntas" class="wrap">
     <div class="inner">
-      <div class="kicker">Preguntas</div>
-      <h2 class="reveal">Lo que más se pregunta.</h2>
-      <Faq items={getLegal('ijson').faq} />
+      <div class="kicker">{t.faq.kicker}</div>
+      <h2 class="reveal">{t.faq.title}</h2>
+      <Faq items={getLegal('ijson', lang).faq} />
     </div>
   </section>
 
-  <DownloadCta app={app} icon="app-icon.webp" eyebrow="Descarga" title="Lleva iJson" accent="a tu Mac."
-               sub="Sin cuenta y sin instalador. Abre el .dmg, arrastra iJson a Aplicaciones y abre cualquier .json."
-               requirements={[`Versión ${app.version}`, app.size!, 'macOS 27 o posterior', 'Apple Silicon', 'Firmado y notarizado']}>
+  <DownloadCta app={app} icon={rel('app-icon.webp')} eyebrow={t.cta.eyebrow} title={t.cta.title} accent={t.cta.accent}
+               sub={t.cta.sub}
+               requirements={[fill(t.cta.version, { version: app.version }), app.size!, ...t.cta.requirements]}>
     <DownloadButton app={app} size="lg">
       <Icon name="download-tray" />
-      Descargar iJson {app.version}
+      {fill(t.cta.button, { version: app.version })}
     </DownloadButton>
-    <Button href="support.html" variant="ghost" size="lg">Soporte</Button>
+    <Button href={support} variant="ghost" size="lg">{t.cta.support}</Button>
   </DownloadCta>
 </main>
 
-<Footer app={app} giant tagline="Editor de JSON nativo para macOS: árbol y texto, archivos enormes al instante y tu formato intacto. Hecho con Swift 6 y SwiftUI." />
+<Footer app={app} giant tagline={t.tagline} />
 
 <script>import '../../scripts/pages/ijson';</script>
 </AppPage>

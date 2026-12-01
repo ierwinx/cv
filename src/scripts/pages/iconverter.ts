@@ -13,12 +13,16 @@ import { toast } from '../core/celebrate';
 import { initCounters, plainCount } from '../core/counters';
 import { mount as mountDemo } from '../demos/iconverter';
 import { initContactForms } from '../core/contact';
+import { readTexts } from '../core/texts';
+
+// Textos que genera el script, ya en el idioma de la página (los pone la página en data-texts)
+const T = readTexts<{ downloading: string }>($('main')!);
 
 $$('[data-iconverter]').forEach(mountDemo);
 
 /* ── Aviso al descargar ── */
 $$('[data-download]').forEach((b) => {
-  b.addEventListener('click', () => toast('⬇️ Descargando iConverter… Ábrelo y arrástralo a Aplicaciones.', { className: 'show', ms: 3200, html: false }));
+  b.addEventListener('click', () => toast(T.downloading, { className: 'show', ms: 3200, html: false }));
 });
 
 /* ── Barra de scroll (la nav es la común: core/nav) ── */

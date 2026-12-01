@@ -4,6 +4,7 @@
 // No impone diseño: las apps con diseño propio importan su CSS y su script.
 import BaseLayout from './BaseLayout.astro';
 import { getApp } from '../lib/apps';
+import { getLang, localized } from '../lib/i18n';
 
 interface Props {
   slug: string;
@@ -15,8 +16,10 @@ interface Props {
 }
 const { slug, skipTo, htmlClass, bodyClass } = Astro.props;
 const app = getApp(slug);
-const title = Astro.props.title ?? app.title;
-const description = Astro.props.description ?? app.description;
+// SEO de la app en el idioma de la página (apps.json → en)
+const seo = localized(app, getLang(Astro.url));
+const title = Astro.props.title ?? seo.title;
+const description = Astro.props.description ?? seo.description;
 if (!app.theme || !app.icon || !title || !description) {
   throw new Error(`Faltan "theme", "icon", "title" o "description" de ${slug} en apps.json`);
 }

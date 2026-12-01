@@ -1,0 +1,19 @@
+---
+// Documento legal escrito como bloques de data/i18n/<app>.json: ['h2'|'h3'|'p', texto], ['ul', [items]] y ['license'].
+// Los textos aceptan HTML. Lo usan las políticas y términos propios de Super Pets (misma forma en los dos idiomas).
+import ProprietaryLicense from './ProprietaryLicense.astro';
+
+// Cada bloque llega de un JSON: [tipo, texto] o [tipo, [items]]
+type Block = (string | string[])[];
+interface Props { blocks: Block[]; name?: string; licenseExtra?: string }
+const { blocks, name = '', licenseExtra } = Astro.props;
+---
+{blocks.map((b) => {
+  const [kind, body] = b;
+  if (kind === 'h2') return <h2>{body}</h2>;
+  if (kind === 'h3') return <h3>{body}</h3>;
+  if (kind === 'p') return <p set:html={body as string} />;
+  if (kind === 'ul') return <ul>{(body as string[]).map((li) => <li set:html={li} />)}</ul>;
+  if (kind === 'license') return <ProprietaryLicense name={name} extra={licenseExtra} />;
+  return null;
+})}

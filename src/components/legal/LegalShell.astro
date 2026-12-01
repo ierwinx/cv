@@ -5,6 +5,9 @@ import AppPage from '../../layouts/AppPage.astro';
 import Nav from '../layout/Nav.astro';
 import Footer from '../layout/Footer.astro';
 import Ambient from '../layout/Ambient.astro';
+import { localized, getLang, pick } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
+import texts from '../../data/i18n/legal.json';
 import type { App } from '../../lib/apps';
 import '../../styles/tokens.css';
 import '../../styles/effects.css';   // aurora, foco, grano y barra de progreso del ambiente
@@ -25,7 +28,9 @@ const { app, title, description, eyebrow, heading, accent, updated } = Astro.pro
 const font = (app.theme?.fonts ?? '').split('&family=').map((f) => f.split(':')[0].replace(/\+/g, ' ')).find((f) => f && !/mono/i.test(f));
 // Las apps cuya página tiene cielo de estrellas lo llevan también aquí
 const stars = ['ibridge', 'imount', 'ixml', 'igit'].includes(app.slug);
-const links: [string, string][] = [['index.html', 'Inicio'], ['privacy.html', 'Privacidad'], ['terms.html', 'Términos'], ['support.html', 'Soporte']];
+const lang = getLang(Astro.url);
+const t = pick(texts, lang).shell;
+const links: [string, string][] = [['index.html', t.links.home], ['privacy.html', t.links.privacy], ['terms.html', t.links.terms], ['support.html', t.links.support]];
 ---
 <AppPage slug={app.slug} title={title} description={description} skipTo="doc">
   <div class="lg-bg" style={`background-color:${app.theme?.color ?? 'var(--bg)'}`} aria-hidden="true"></div>
@@ -35,10 +40,10 @@ const links: [string, string][] = [['index.html', 'Inicio'], ['privacy.html', 'P
     <main class="lg-doc" id="doc">
       <p class="ui-eyebrow reveal">{eyebrow}</p>
       <h1>{heading} <span class="ui-grad">{accent}</span></h1>
-      {updated && <p class="lg-updated">Última actualización: {updated}</p>}
+      {updated && <p class="lg-updated">{fill(t.updated, { date: updated })}</p>}
       <slot />
     </main>
-    <Footer app={app} tagline={app.description ?? ''} />
+    <Footer app={app} tagline={localized(app, lang).description ?? ''} />
   </div>
   <script>import '../../scripts/pages/legal';</script>
 </AppPage>

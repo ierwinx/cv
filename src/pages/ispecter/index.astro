@@ -12,14 +12,20 @@ import { getApp } from '../../lib/apps';
 import '../../styles/pages/ispecter.css';
 import Grain from '../../components/ui/Grain.astro';
 import Icon from '../../components/ui/Icon.astro';
+import { getLang, localize, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/ispecter.json';
 
 const app = getApp('ispecter');
-const FAQ: [string, string][] = [
-  ['¿iSpecter puede modificar o borrar mi música?', '<p>No. Los decodificadores abren los archivos solo para lectura y la app se niega a guardar reportes o imágenes dentro de una carpeta que estés analizando.</p>'],
-  ['¿El veredicto es infalible?', '<p>Es una heurística muy bien calibrada, no una certeza. Un master con filtro paso-bajo o una grabación antigua pueden parecer con pérdida, y un AAC de alto bitrate reempaquetado puede ser casi idéntico al original. Por eso cada veredicto muestra su evidencia y su nivel de confianza.</p>'],
-  ['¿Qué necesito para usarla?', '<p>Una Mac con macOS 26 Tahoe o posterior. La app es universal: funciona en Apple Silicon y en Intel.</p>'],
-  ['macOS dice que no puede verificar la app, ¿qué hago?', '<p>Las versiones publicadas están firmadas con Developer ID y notarizadas por Apple. Si descargaste una compilación de prueba sin notarizar, haz clic derecho sobre iSpecter → Abrir, y confirma una sola vez.</p>'],
-  ['¿Qué librerías usa?', '<p>Accelerate, Metal y AVFoundation de Apple; SFBAudioEngine (MIT) y una compilación mínima de FFmpeg bajo LGPL para formatos exóticos. Los avisos completos vienen dentro de la app.</p>'],
+const lang = getLang(Astro.url);
+const t = pick(texts, lang);
+// En /en/ispecter/ las rutas relativas del español ya no apuntan a la carpeta de la app
+const rel = (file: string) => (lang === 'en' ? `/ispecter/${file}` : file);
+const support = lang === 'en' ? localize('/ispecter/support.html', lang) : 'support.html';
+// Lo que necesita el script del navegador, ya en el idioma de la página
+const jsTexts = JSON.stringify(t.js);
+// Escalera de códecs: frecuencia de corte (null = «hasta Nyquist»), ancho del medidor y retraso; su nombre va en t.verdict.rungs
+const RUNGS: [hz: string | null, w: number, d?: string][] = [
+  ['~11 kHz', 50], ['~16–17.5 kHz', 76, '.05s'], ['~18–19 kHz', 84, '.1s'], ['~19.5–20 kHz', 89, '.15s'], ['~20–20.5 kHz', 92, '.2s'], [null, 100, '.25s'],
 ];
 ---
 <AppPage slug="ispecter">
@@ -31,34 +37,34 @@ const FAQ: [string, string][] = [
 
 <GlyphField app={app} density={0.6} />
 
-<Nav app={app} links={[['#problema', 'El problema'], ['#funciones', 'Funciones'], ['#veredicto', 'Veredicto'], ['#faq', 'Preguntas']]}>
-  <img slot="logo" src="assets/icon.webp" alt="" width="36" height="36">
-  <DownloadButton slot="cta" app={app} size="sm"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Descargar</DownloadButton>
+<Nav app={app} links={t.nav as [string, string][]}>
+  <img slot="logo" src={rel('assets/icon.webp')} alt="" width="36" height="36">
+  <DownloadButton slot="cta" app={app} size="sm"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{t.navDownload}</DownloadButton>
 </Nav>
 
 <!-- ───────── HERO ───────── -->
-<header class="hero">
+<header class="hero" data-texts={jsTexts}>
   <div class="wrap">
-    <h1 id="headline"><span class="sr-only">{app.name}: </span>Mira la verdad de tu música.</h1>
+    <h1 id="headline"><span class="sr-only">{app.name}: </span>{t.hero.title}</h1>
     <p class="lead reveal" style="--d:.5s">
-      Ese FLAC de “24 bits” podría ser
-      <span class="rotator" id="rotator"><span class="on">un MP3 de 320 kbps.</span><span>un AAC reempaquetado.</span><span>un 16 bits con relleno.</span><span>un 44.1 kHz inflado a 96.</span></span>
-      <br>iSpecter dibuja su espectrograma en tiempo real y te dice qué hay de verdad dentro.
+      {t.hero.lead1}
+      <span class="rotator" id="rotator">{t.hero.rotator.map((r, i) => <span class={i === 0 ? 'on' : undefined}>{r}</span>)}</span>
+      <br>{t.hero.lead2}
     </p>
     <div class="cta-row reveal" style="--d:.7s">
       <DownloadButton app={app}>
         <Icon name="apple" class="apple" />
-        <span class="label">Descargar para macOS<small>Gratis · Universal · <span data-size>DMG firmado</span></small></span>
+        <span class="label">{t.hero.download}<small>{t.hero.sub} <span data-size>{t.hero.signedDmg}</span></small></span>
       </DownloadButton>
-      <Button href="#problema" variant="ghost">Ver cómo funciona ↓</Button>
+      <Button href="#problema" variant="ghost">{t.hero.how}</Button>
     </div>
-    <div class="meta reveal" style="--d:.85s"><span>macOS 26 Tahoe</span><span>Apple Silicon e Intel</span><span>Firmado por Developer ID</span></div>
+    <div class="meta reveal" style="--d:.85s">{t.hero.meta.map((m) => <span>{m}</span>)}</div>
 
     <div class="stage">
       <div class="window" id="window">
         <div class="titlebar">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-          <span class="file">Pista 07 — Master Hi-Res.flac <em>FLAC · 2 116 kbps · 96 kHz · 24 bits · estéreo</em></span>
+          <span class="file">{t.win.file} <em>FLAC · 2 116 kbps · 96 kHz · 24 bits · estéreo</em></span>
         </div>
         <div class="app-body">
           <div class="axis-y"><span>48k</span><span>36k</span><span>24k</span><span>12k</span><span>0</span></div>
@@ -79,6 +85,7 @@ const FAQ: [string, string][] = [
           <div class="conf-row"><span>Confianza</span><span>92 %</span></div>
         </div>
       </div>
+      {t.win.note && <p class="stage-note">{t.win.note}</p>}
     </div>
   </div>
 </header>
@@ -86,18 +93,18 @@ const FAQ: [string, string][] = [
 <!-- ───────── EL PROBLEMA ───────── -->
 <section id="problema">
   <div class="wrap center">
-    <span class="eyebrow reveal">El problema</span>
-    <h2 class="reveal">El tamaño del archivo <span class="grad-text">miente.</span><br>El espectro, no.</h2>
-    <p class="lead reveal">Un MP3 recorta todo lo que hay por encima de ~20 kHz. Cuando alguien lo convierte a FLAC, el archivo crece, pero la información perdida no vuelve. Desliza para ver la diferencia.</p>
+    <span class="eyebrow reveal">{t.problem.eyebrow}</span>
+    <h2 class="reveal">{t.problem.title1} <span class="grad-text">{t.problem.accent}</span><br>{t.problem.title2}</h2>
+    <p class="lead reveal">{t.problem.lead}</p>
     <div class="compare reveal" id="compare">
       <canvas id="cmpLossy"></canvas>
       <canvas id="cmpReal" class="top"></canvas>
       <div class="wall" aria-hidden="true"></div>
-      <span class="badge l">✓ Lossless genuino</span>
-      <span class="badge r">✗ MP3 320 → FLAC</span>
+      <span class="badge l">{t.problem.good}</span>
+      <span class="badge r">{t.problem.bad}</span>
       <div class="handle" aria-hidden="true"></div>
     </div>
-    <div class="compare-legend"><span>← Energía hasta Nyquist, con caída natural</span><span>Pared abrupta en 20 kHz y vacío por encima →</span></div>
+    <div class="compare-legend"><span>{t.problem.legendL}</span><span>{t.problem.legendR}</span></div>
   </div>
 </section>
 
@@ -105,25 +112,25 @@ const FAQ: [string, string][] = [
 <section id="funciones">
   <div class="wrap">
     <div class="center">
-      <span class="eyebrow reveal">Funciones</span>
-      <h2 class="reveal">Todo lo que tenía Spek.<br><span class="grad-text">Y todo lo que le faltaba.</span></h2>
+      <span class="eyebrow reveal">{t.features.eyebrow}</span>
+      <h2 class="reveal">{t.features.title1}<br><span class="grad-text">{t.features.accent}</span></h2>
     </div>
     <div class="bento">
       <article class="card xl reveal tilt">
         <div class="icon">⚡️</div>
-        <h3>Render en Metal a 120 fps</h3>
-        <p>La matriz de dBFS vive en una textura de GPU. Cambiar de paleta o de rango dinámico es instantáneo; el zoom con trackpad recalcula el detalle de la zona visible sin trabarse.</p>
+        <h3>{t.features.metal.title}</h3>
+        <p>{t.features.metal.text}</p>
         <div class="viz"><canvas id="miniSpec" width="600" height="110" style="width:100%;height:100%"></canvas></div>
       </article>
       <article class="card reveal tilt" style="--d:.1s">
         <div class="icon">🧠</div>
-        <h3>Veredicto automático</h3>
-        <p>Detecta cortes, paredes, huecos espectrales, upsampling y bit depth falso. Siempre con su evidencia y nivel de confianza.</p>
+        <h3>{t.features.verdict.title}</h3>
+        <p>{t.features.verdict.text}</p>
       </article>
       <article class="card reveal tilt">
         <div class="icon">🎨</div>
-        <h3>Paletas vivas</h3>
-        <p>Spectrum, Sox, Mono y paletas modernas, con transición animada entre ellas.</p>
+        <h3>{t.features.palettes.title}</h3>
+        <p>{t.features.palettes.text}</p>
         <div class="viz palette-row">
           <i style="background:linear-gradient(to top,#000004,#3b0f70,#8c2981,#de4968,#fe9f6d,#fcfdbf)"></i>
           <i style="background:linear-gradient(to top,#000,#20007a,#a3007a,#ff2a00,#ffd200,#fff)"></i>
@@ -133,26 +140,26 @@ const FAQ: [string, string][] = [
       </article>
       <article class="card reveal tilt" style="--d:.1s">
         <div class="icon">📚</div>
-        <h3>Biblioteca completa</h3>
-        <p>Analiza miles de canciones en paralelo, filtra los sospechosos y exporta CSV. En solo lectura: nunca toca tu música.</p>
+        <h3>{t.features.library.title}</h3>
+        <p>{t.features.library.text}</p>
       </article>
       <article class="card reveal tilt" style="--d:.2s">
         <div class="icon">🎛️</div>
-        <h3>Control total</h3>
-        <p>DFT de 256 a 16 384, ventanas Hann, Hamming y Blackman-Harris, rango de −120 a 0 dBFS, escala log y selección de canal y pista.</p>
+        <h3>{t.features.control.title}</h3>
+        <p>{t.features.control.text}</p>
       </article>
       <article class="card wide reveal tilt">
         <div class="icon">🎞️</div>
-        <h3>Más de 30 formatos</h3>
-        <p>Core Audio para lo nativo, SFBAudioEngine para lo audiófilo y un FFmpeg mínimo para lo exótico: WMA, Matroska, DTS, TrueHD y vídeos con varias pistas.</p>
+        <h3>{t.features.formats.title}</h3>
+        <p>{t.features.formats.text}</p>
       </article>
       <article class="card wide reveal tilt" style="--d:.1s">
         <div class="icon">⌨️</div>
-        <h3>Y también en la terminal</h3>
-        <p>La herramienta <code>specter</code> audita bibliotecas enteras desde la línea de comandos.</p>
-        <div class="code"><span class="c"># ¿Qué tan honesta es mi colección?</span>
-<span class="k">specter</span> --csv Reports/flac.csv --solo-sospechosos ~/Musica
-<span class="ok">✓</span> 1 284 analizados  <span class="bad">✗</span> 37 lossless falsos  <span class="s">⚠</span> 12 hi-res inflados</div>
+        <h3>{t.features.cli.title}</h3>
+        <p set:html={t.features.cli.text} />
+        <div class="code"><span class="c">{t.features.cli.comment}</span>
+<span class="k">specter</span> --csv Reports/flac.csv --solo-sospechosos {t.features.cli.path}
+<span class="ok">✓</span> {t.features.cli.r1}  <span class="bad">✗</span> {t.features.cli.r2}  <span class="s">⚠</span> {t.features.cli.r3}</div>
       </article>
     </div>
   </div>
@@ -162,23 +169,20 @@ const FAQ: [string, string][] = [
 <section id="veredicto">
   <div class="wrap">
     <div class="center">
-      <span class="eyebrow reveal">Cómo piensa</span>
-      <h2 class="reveal">Cada códec deja <span class="grad-text">su huella.</span></h2>
-      <p class="lead reveal">El detector busca la frecuencia más alta con energía real y si termina en una pared abrupta. Luego cruza esa firma con el formato que el archivo dice tener.</p>
+      <span class="eyebrow reveal">{t.verdict.eyebrow}</span>
+      <h2 class="reveal">{t.verdict.title} <span class="grad-text">{t.verdict.accent}</span></h2>
+      <p class="lead reveal">{t.verdict.lead}</p>
     </div>
     <div class="ladder">
-      <div class="rung reveal" style="--w:50%"><span class="hz">~11 kHz</span><div class="meter"><i></i></div><span class="src">MP3 ≤ 64 kbps</span></div>
-      <div class="rung reveal" style="--w:76%;--d:.05s"><span class="hz">~16–17.5 kHz</span><div class="meter"><i></i></div><span class="src">MP3 128 kbps</span></div>
-      <div class="rung reveal" style="--w:84%;--d:.1s"><span class="hz">~18–19 kHz</span><div class="meter"><i></i></div><span class="src">MP3 160–192 kbps</span></div>
-      <div class="rung reveal" style="--w:89%;--d:.15s"><span class="hz">~19.5–20 kHz</span><div class="meter"><i></i></div><span class="src">MP3 256 kbps / V2</span></div>
-      <div class="rung reveal" style="--w:92%;--d:.2s"><span class="hz">~20–20.5 kHz</span><div class="meter"><i></i></div><span class="src">MP3 320 / V0 / AAC alto</span></div>
-      <div class="rung reveal" style="--w:100%;--d:.25s"><span class="hz">Hasta Nyquist</span><div class="meter"><i></i></div><span class="src" style="color:var(--green)">Lossless genuino</span></div>
+      {RUNGS.map(([hz, w, d], i) => (
+        <div class="rung reveal" style={`--w:${w}%${d ? `;--d:${d}` : ''}`}><span class="hz">{hz === null ? t.verdict.nyquist : hz}</span><div class="meter"><i></i></div><span class="src" style={i === RUNGS.length - 1 ? 'color:var(--green)' : undefined}>{t.verdict.rungs[i]}</span></div>
+      ))}
     </div>
     <div class="stats">
-      <div class="stat reveal"><b class="grad-text"><span data-count="1.5" data-dec="1">0</span> s</b><span>para un FLAC de 5 min en Apple Silicon</span></div>
-      <div class="stat reveal" style="--d:.1s"><b class="grad-text"><span data-count="30">0</span>+</b><span>formatos y contenedores</span></div>
-      <div class="stat reveal" style="--d:.2s"><b class="grad-text"><span data-count="120">0</span></b><span>fps al hacer zoom y hover</span></div>
-      <div class="stat reveal" style="--d:.3s"><b class="ice-text"><span data-count="0">0</span> bytes</b><span>escritos en tu música. Jamás.</span></div>
+      <div class="stat reveal"><b class="grad-text"><span data-count="1.5" data-dec="1">0</span> s</b><span>{t.verdict.stats[0]}</span></div>
+      <div class="stat reveal" style="--d:.1s"><b class="grad-text"><span data-count="30">0</span>+</b><span>{t.verdict.stats[1]}</span></div>
+      <div class="stat reveal" style="--d:.2s"><b class="grad-text"><span data-count="120">0</span></b><span>{t.verdict.stats[2]}</span></div>
+      <div class="stat reveal" style="--d:.3s"><b class="ice-text"><span data-count="0">0</span> {t.verdict.bytes}</b><span>{t.verdict.stats[3]}</span></div>
     </div>
   </div>
 </section>
@@ -186,32 +190,25 @@ const FAQ: [string, string][] = [
 <!-- ───────── ATAJOS ───────── -->
 <section id="atajos" style="padding-top:0">
   <div class="wrap center">
-    <span class="eyebrow reveal">Para quienes vienen de Spek</span>
-    <h2 class="reveal">Tus dedos ya lo saben.</h2>
-    <p class="lead reveal">Los mismos atajos de siempre. Minúscula para avanzar, mayúscula para retroceder.</p>
+    <span class="eyebrow reveal">{t.keys.eyebrow}</span>
+    <h2 class="reveal">{t.keys.title}</h2>
+    <p class="lead reveal">{t.keys.lead}</p>
     <div class="keys reveal" id="keys">
-      <div class="key"><kbd>C</kbd>Canal</div>
-      <div class="key"><kbd>F</kbd>Tamaño DFT</div>
-      <div class="key"><kbd>L</kbd>Límite inferior</div>
-      <div class="key"><kbd>U</kbd>Límite superior</div>
-      <div class="key"><kbd>P</kbd>Paleta</div>
-      <div class="key"><kbd>W</kbd>Ventana</div>
-      <div class="key"><kbd>S</kbd>Pista</div>
-      <div class="key"><kbd>⌘S</kbd>Exportar PNG</div>
+      {t.keys.list.map(([k, label]) => <div class="key"><kbd>{k}</kbd>{label}</div>)}
     </div>
   </div>
 </section>
 
 <!-- ───────── DESCARGA ───────── -->
-<DownloadCta app={app} icon="assets/icon.webp" title="Deja de adivinar." accent="Empieza a ver."
-             sub="Gratis: sin cuentas, sin suscripciones, sin rastreo."
-             requirements={['macOS 26 Tahoe o posterior', 'Apple Silicon e Intel', 'Firmado por Developer ID']}>
+<DownloadCta app={app} icon={rel('assets/icon.webp')} title={t.cta.title} accent={t.cta.accent}
+             sub={t.cta.sub}
+             requirements={t.cta.requirements}>
   <canvas slot="bg" id="finalCanvas"></canvas>
   <DownloadButton app={app} size="lg">
     <Icon name="apple" class="apple" />
-    <span class="label">Descargar iSpecter <span data-version>1.0</span><small>macOS 26 o posterior · <span data-size>DMG firmado</span></small></span>
+    <span class="label">{t.cta.button} <span data-version>1.0</span><small>{t.cta.buttonSub} <span data-size>{t.hero.signedDmg}</span></small></span>
   </DownloadButton>
-  <Button href="support.html" variant="ghost" size="lg">Soporte</Button>
+  <Button href={support} variant="ghost" size="lg">{t.cta.support}</Button>
   <p slot="extra" class="sha" id="sha"></p>
 </DownloadCta>
 
@@ -219,14 +216,14 @@ const FAQ: [string, string][] = [
 <section id="faq" style="padding-top:0">
   <div class="wrap">
     <div class="center">
-      <span class="eyebrow reveal">Preguntas frecuentes</span>
-      <h2 class="reveal">Lo que todos preguntan.</h2>
+      <span class="eyebrow reveal">{t.faq.eyebrow}</span>
+      <h2 class="reveal">{t.faq.title}</h2>
     </div>
-    <Faq items={FAQ} />
+    <Faq items={t.faq.items as [string, string][]} />
   </div>
 </section>
 
-<Footer app={app} giant tagline="Analizador de espectro nativo para macOS. Hecho con Swift, Metal y demasiado café." />
+<Footer app={app} giant tagline={t.tagline} />
 
 <div class="toast" id="toast" role="status"></div>
 

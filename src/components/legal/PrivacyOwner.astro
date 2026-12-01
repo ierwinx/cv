@@ -1,7 +1,14 @@
 ---
 // «Quién es el responsable»: igual en todas las políticas de privacidad (LegalShell e IlegatoShell).
+// Bilingüe: el texto sale de data/i18n/legal.json en el idioma de la página.
+import { getLang, localize, pick } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
+import texts from '../../data/i18n/legal.json';
+
 interface Props { name: string }
 const { name } = Astro.props;
+const lang = getLang(Astro.url);
+const t = pick(texts, lang).owner;
 ---
-<h2>Quién es el responsable</h2>
-<p>{name} es desarrollada por ierwinx (<a href="/">ierwinx.com</a>). Para cualquier duda sobre esta política usa el <a href="support.html#contacto">formulario de contacto</a>.</p>
+<h2>{t.h}</h2>
+<p set:html={fill(t.p, { name, home: localize('/', lang) })} />

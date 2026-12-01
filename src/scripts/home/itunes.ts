@@ -1,6 +1,7 @@
 // Home · iTunes: recreación de su pantalla real (biblioteca de Insite con carátulas de píxeles, lista y
 // reproductor). Se dibuja en un búfer de celdas como la app y recorre la lista como alguien usándola.
 import { reduceMotion, whileVisible } from '../core/motion';
+import { fill, readTexts } from '../core/texts';
 import { T, St } from '../demos/itunes/theme';
 import { Buffer, toHtml } from '../demos/itunes/buffer';
 import { ARTISTS, fmt } from '../demos/itunes/library';
@@ -35,9 +36,11 @@ const coverRow = (buf: Buffer, px: string[], row: number, x: number, y: number) 
   for (let c = 0; c < CW; c++) buf.put('▀', x + c, y, { fg: px[row * 2 * CW + c], bg: px[(row * 2 + 1) * CW + c], b: false });
 };
 
+// Rótulos de la pantalla: los pone la página en data-texts (data/i18n/home.json → itunes.texts).
+type Texts = { total: string; artists: string; search: string; library: string; summary: string };
 type State = { cursor: number; offset: number; playing: { al: number; t: number }; elapsed: number; isPlaying: boolean; button: string };
 
-function draw(S: State) {
+function draw(S: State, L: Texts) {
   const buf = new Buffer(W, H), heading = (on: boolean) => St(on ? T.accent : T.dim, T.background, true);
   const cur = ALBUMS[S.playing.al], tr = cur.tracks[S.playing.t];
 
@@ -45,13 +48,13 @@ function draw(S: State) {
   let x = m;
   x += buf.text('ılıl ', x, 0, 10, St(T.accent, T.background, true));
   buf.text('iTunes', x, 0, 10, St(T.bright, T.background, true));
-  const info = '4280 canciones · 114 artistas';
+  const info = L.total;
   buf.text(info, W - m - info.length, 0, info.length, St(T.dim));
   buf.fill({ x: m, y: 1, w: W - 2 * m, h: 1 }, St(T.separator), '─');
 
   // Artistas
-  buf.text('ARTISTAS', m, 2, aw, heading(false));
-  buf.text('/ Buscar artista', m + 1, 3, aw, St(T.track));
+  buf.text(L.artists, m, 2, aw, heading(false));
+  buf.text(L.search, m + 1, 3, aw, St(T.track));
   ARTIST_ROWS.slice(0, listH).forEach((name, i) => {
     const y = 4 + i;
     if (name.length === 1) { buf.text(name, m, y, aw, St(T.bright, T.background, true)); return; }
@@ -62,7 +65,7 @@ function draw(S: State) {
 
   // Biblioteca
   const lw = W - m - lx, listX = lx + CW + 2, listW = lw - CW - 2;
-  buf.text('BIBLIOTECA · INSITE', lx, 2, lw, heading(true));
+  buf.text(L.library, lx, 2, lw, heading(true));
   if (S.cursor < S.offset) S.offset = S.cursor;
   if (S.cursor >= S.offset + listH) S.offset = S.cursor - listH + 1;
   for (let line = 0; line < listH; line++) {
@@ -76,7 +79,7 @@ function draw(S: State) {
     if (item.type === 'spacer') buf.fill({ x: lx, y, w: lw, h: 1 }, St(T.separator), '─');
     else if (item.type === 'album') {
       const alb = ALBUMS[item.al];
-      const summary = `${alb.tracks.length} canciones · ${Math.floor(alb.tracks.reduce((s, t) => s + t.dur, 0) / 60)} min`;
+      const summary = fill(L.summary, { n: alb.tracks.length, m: Math.floor(alb.tracks.reduce((s, t) => s + t.dur, 0) / 60) });
       buf.text([alb.title.toUpperCase(), alb.year, alb.codec].join(' · '), listX + 1, y, listW - summary.length - 4, St(T.dim, bs.bg, true));
       buf.text(summary, listX + listW - summary.length - 1, y, summary.length + 1, St(T.dim, bs.bg));
     } else if (item.type === 'track') {
@@ -119,8 +122,9 @@ function draw(S: State) {
 // Caracteres que se dibujan en su propia celda centrada (su ancho real no siempre es el de la fuente mono).
 const SOLO = new Set(['▶', '◀', '❚', '⇄', '↻', 'ı', '…', '·', '━', '─']);
 export function mount(root: HTMLElement) {
+  const texts = readTexts<Texts>(root);
   const S: State = { cursor: TRACK_ROWS[1], offset: 0, playing: { al: 0, t: 1 }, elapsed: 74, isPlaying: true, button: 'playPause' };
-  const render = () => { root.innerHTML = toHtml(draw(S), { solo: SOLO }); };
+  const render = () => { root.innerHTML = toHtml(draw(S, texts), { solo: SOLO }); };
   const fit = () => root.style.setProperty('--cw', `${Math.max(3, Math.min(8, root.parentElement!.clientWidth / W)).toFixed(3)}px`);
   addEventListener('resize', fit);
   fit();

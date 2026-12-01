@@ -7,6 +7,10 @@ import { initNav } from '../core/nav';
 import { initGlyphs } from '../core/glyphs';
 import { initMagnetic, tilt } from '../core/pointer';
 import { toast } from '../core/celebrate';
+import { readTexts } from '../core/texts';
+
+// Textos del aviso, ya en el idioma de la página (data-texts de la ventana)
+const T = readTexts<{ saved: string; undo: string }>($('#win')!);
 
 document.documentElement.classList.add('js');
 initReveal('.rv, .reveal', { threshold: .12, stagger: 0 });
@@ -64,11 +68,11 @@ async function loop() {
     await wait(600);
     tv.textContent = '1.1';
     row.classList.remove('sel'); row.classList.add('flash');
-    showToast('⏎', 'Valor guardado');
+    showToast('⏎', T.saved);
     await wait(2400);
     row.classList.remove('flash');
     tv.textContent = '1.0'; row.classList.add('flash');
-    await showToast('⌘Z', 'Deshacer edición');
+    await showToast('⌘Z', T.undo);
     await wait(800);
     row.classList.remove('flash');
   }

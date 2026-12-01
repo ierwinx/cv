@@ -18,11 +18,18 @@ import Principles from '../../components/sections/Principles.astro';
 import Faq from '../../components/sections/Faq.astro';
 import DownloadCta from '../../components/sections/DownloadCta.astro';
 import { getApp } from '../../lib/apps';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/labaraja.json';
 import '../../styles/devices.css';
 import '../../styles/pages/labaraja.css';
 
 const app = getApp('labaraja');
-const IMG = '/labaraja/img/';
+const IMG = '/labaraja/img/';   // ya es absoluta: sirve igual en /labaraja/ y en /en/labaraja/
+const lang = getLang(Astro.url);
+const t = pick(texts, lang);
+const g = t.games.cards;
+const P = t.platforms;
+const d = t.details.cards;
 
 // Iconos de las plataformas.
 const PHONE = '<rect x="3" y="3" width="8" height="16" rx="2"/><rect x="13" y="6" width="9" height="13" rx="2"/><path d="M6.5 16h1M17 16h1"/>';
@@ -42,192 +49,159 @@ const PYRAMID = '<path d="M12 3 22 20H2z"/><path d="M7 14h10M9.5 9.5h5"/>';
 const desk: { mac?: string; windows?: string; deb?: string; rpm?: string } = app.desktop ?? {};
 const STACK = '<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 6v13a2 2 0 0 0 2 2h9"/>';
 ---
-<AppLayout slug="labaraja"
-  nav={[['#juegos', 'Juegos'], ['#plataformas', 'Descargar'], ['#red-local', 'Red local'], ['#preguntas', 'Preguntas']]}
-  toast="🃏 ¡Gracias! Abre La Baraja y reparte la primera mano.">
+<AppLayout slug="labaraja" nav={t.nav as [string, string][]} toast={t.toast}>
 
-  <Hero name={app.name} icon={app.home!.logo} iconAlt="Ícono de La Baraja"
-        title="La baraja española," accent="siempre a la mano."
-        meta={['7 juegos', 'iPhone · iPad · Android · Mac · Windows · Linux', 'Gratis y sin anuncios']}>
-    <Fragment slot="lead">Brisca, Chinchón, Escoba, Tute, Mus, Pirámide y Solitario con una <strong>baraja ilustrada propia</strong>. En tu <strong>teléfono, tu tablet o tu computadora</strong>: juega contra una IA con tres niveles o reúne a tus amigos en <strong>tu misma red Wi-Fi</strong>, cada uno con el dispositivo que tenga. Sin cuentas, sin internet y sin anuncios.</Fragment>
+  <Hero name={app.name} icon={app.home!.logo} iconAlt={t.hero.iconAlt}
+        title={t.hero.title} accent={t.hero.accent} meta={t.hero.meta}>
+    <Fragment slot="lead" set:html={t.hero.lead} />
     <Fragment slot="cta">
       <StoreButtons slug="labaraja" bare />
-      <Button href="#plataformas" variant="ghost">Mac, Windows y Linux <Icon name="arrow-down" /></Button>
+      <Button href="#plataformas" variant="ghost">{t.hero.desktop} <Icon name="arrow-down" /></Button>
     </Fragment>
     <div class="dv-phones reveal">
-      <figure class="dv-phone dv-side"><img src={`${IMG}iphone-inicio.webp`} alt="Inicio de La Baraja: lista de juegos con Brisca, Chinchón, Escoba, Tute, Mus y Pirámide" width="603" height="1311" loading="lazy"></figure>
-      <figure class="dv-phone dv-main"><img src={`${IMG}iphone-chinchon.webp`} alt="Mesa de Chinchón: tus siete cartas abajo, el mazo y el descarte en el centro y Drácula, la IA, arriba" width="603" height="1311"></figure>
-      <figure class="dv-phone dv-side"><img src={`${IMG}iphone-escoba.webp`} alt="Mesa de Escoba con cartas en el centro que suman 15" width="603" height="1311" loading="lazy"></figure>
+      <figure class="dv-phone dv-side"><img src={`${IMG}iphone-inicio.webp`} alt={t.hero.alts[0]} width="603" height="1311" loading="lazy"></figure>
+      <figure class="dv-phone dv-main"><img src={`${IMG}iphone-chinchon.webp`} alt={t.hero.alts[1]} width="603" height="1311"></figure>
+      <figure class="dv-phone dv-side"><img src={`${IMG}iphone-escoba.webp`} alt={t.hero.alts[2]} width="603" height="1311" loading="lazy"></figure>
     </div>
+    {t.hero.note && <p class="dv-note">{t.hero.note}</p>}
   </Hero>
 
 
   <main id="contenido">
-    <Section id="juegos" flush eyebrow="siete juegos" title="Una baraja." accent="Siete maneras de jugarla."
-             sub="Los clásicos de mesa y de sobremesa, con sus reglas de siempre. Cada mesa explica las suyas con el botón «?».">
+    <Section id="juegos" flush eyebrow={t.games.eyebrow} title={t.games.title} accent={t.games.accent} sub={t.games.sub}>
       <Bento>
-        <BentoCard span={3} title="Brisca" icon={COIN}>
-          <Fragment slot="text">De 2 o de 4 por parejas. Gana quien pasa de 60 de los 120 puntos, con cambio del triunfo como lo juegas tú.</Fragment>
+        <BentoCard span={3} title={g[0][0]} icon={COIN}>
+          <Fragment slot="text">{g[0][1]}</Fragment>
         </BentoCard>
-        <BentoCard span={3} title="Chinchón" icon={CUP}>
-          <Fragment slot="text">De 2 a 6 jugadores, con comodines. Liga escaleras y tríos, cierra con pocas sueltas o busca el chinchón que gana la partida.</Fragment>
+        <BentoCard span={3} title={g[1][0]} icon={CUP}>
+          <Fragment slot="text">{g[1][1]}</Fragment>
         </BentoCard>
-        <BentoCard title="Escoba" icon={SWORD}>
-          <Fragment slot="text">De 2 a 4. Llévate las cartas que suman 15 y barre la mesa para cantar escoba.</Fragment>
+        <BentoCard title={g[2][0]} icon={SWORD}>
+          <Fragment slot="text">{g[2][1]}</Fragment>
         </BentoCard>
-        <BentoCard title="Tute" icon={CROWN}>
-          <Fragment slot="text">De 2 con monte o de 4 por parejas. Cantes de 20 y 40, diez de últimas y al mejor de tres juegos.</Fragment>
+        <BentoCard title={g[3][0]} icon={CROWN}>
+          <Fragment slot="text">{g[3][1]}</Fragment>
         </BentoCard>
-        <BentoCard title="Mus" icon={BUBBLE}>
-          <Fragment slot="text">Cuatro jugadores por parejas: mus, descartes, Grande, Chica, Pares y Juego, envites y órdago.</Fragment>
+        <BentoCard title={g[4][0]} icon={BUBBLE}>
+          <Fragment slot="text">{g[4][1]}</Fragment>
         </BentoCard>
-        <BentoCard span={3} title="Pirámide" icon={PYRAMID}>
-          <Fragment slot="text">Para ti solo: quita parejas que sumen 13 hasta deshacer la pirámide.</Fragment>
+        <BentoCard span={3} title={g[5][0]} icon={PYRAMID}>
+          <Fragment slot="text">{g[5][1]}</Fragment>
         </BentoCard>
-        <BentoCard span={3} title="Solitario" icon={STACK}>
-          <Fragment slot="text">El de siempre, con siete columnas y cuatro montones de As a Rey. Toca una carta y se va sola a su sitio.</Fragment>
+        <BentoCard span={3} title={g[6][0]} icon={STACK}>
+          <Fragment slot="text">{g[6][1]}</Fragment>
         </BentoCard>
       </Bento>
     </Section>
 
-    <Section id="plataformas" center eyebrow="en todas tus pantallas" title="Tu teléfono, tu tablet," accent="tu computadora."
-             sub="La misma Baraja en seis plataformas, y todas juegan juntas: un iPhone, una tablet Android y una laptop con Windows pueden compartir mesa en la misma Wi-Fi.">
+    <Section id="plataformas" center eyebrow={P.eyebrow} title={P.title} accent={P.accent} sub={P.sub}>
       <Bento>
-        <BentoCard span={3} title="iPhone, iPad y Mac" icon={PHONE}>
-          <Fragment slot="text">Desde el App Store, con logros y marcadores de Game Center: en iPhone y iPad con iOS y iPadOS 27 o posterior, y en Mac con chip de Apple.</Fragment>
+        <BentoCard span={3} title={P.apple[0]} icon={PHONE}>
+          <Fragment slot="text">{P.apple[1]}</Fragment>
           <StoreButtons slug="labaraja" bare only="apple" />
         </BentoCard>
-        <BentoCard span={3} title="Teléfonos y tablets Android" icon={ANDROID}>
-          <Fragment slot="text">Desde Google Play, en el teléfono y en la tablet, con logros de Google Play Games. Android 16 o posterior.</Fragment>
+        <BentoCard span={3} title={P.android[0]} icon={ANDROID}>
+          <Fragment slot="text">{P.android[1]}</Fragment>
           <StoreButtons slug="labaraja" bare only="google" />
         </BentoCard>
-        <BentoCard title="Mac" icon={MAC}>
-          <Fragment slot="text">Descárgala directo de esta página para macOS 27, sin pasar por la tienda.</Fragment>
+        <BentoCard title={P.mac[0]} icon={MAC}>
+          <Fragment slot="text">{P.mac[1]}</Fragment>
           {desk.mac
-            ? <Button href={desk.mac} download size="sm">Descargar para Mac</Button>
-            : <Button disabled size="sm">Próximamente para Mac</Button>}
+            ? <Button href={desk.mac} download size="sm">{P.mac[2]}</Button>
+            : <Button disabled size="sm">{P.mac[3]}</Button>}
         </BentoCard>
-        <BentoCard title="Windows" icon={WINDOWS}>
-          <Fragment slot="text">Instalador para Windows 11 de 64 bits.</Fragment>
+        <BentoCard title={P.windows[0]} icon={WINDOWS}>
+          <Fragment slot="text">{P.windows[1]}</Fragment>
           {desk.windows
-            ? <Button href={desk.windows} download size="sm">Descargar para Windows</Button>
-            : <Button disabled size="sm">Próximamente para Windows</Button>}
+            ? <Button href={desk.windows} download size="sm">{P.windows[2]}</Button>
+            : <Button disabled size="sm">{P.windows[3]}</Button>}
         </BentoCard>
-        <BentoCard title="Linux" icon={LINUX}>
-          <Fragment slot="text">Paquetes DEB y RPM para Ubuntu 24.04 o posterior y Fedora, de 64 bits.</Fragment>
+        <BentoCard title={P.linux[0]} icon={LINUX}>
+          <Fragment slot="text">{P.linux[1]}</Fragment>
           {desk.deb || desk.rpm
             ? <>
                 <button type="button" class="ui-btn ui-btn-primary ui-btn-sm magnetic" id="lb-linux-btn" popovertarget="lb-linux-menu"
-                        aria-haspopup="menu">Descargar para Linux <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-                <div popover id="lb-linux-menu" class="lb-menu" role="menu" aria-label="Paquete de Linux">
-                  {desk.deb && <a role="menuitem" href={desk.deb} download data-download data-pkg="deb">DEB <small>Ubuntu, Debian y Mint</small></a>}
-                  {desk.rpm && <a role="menuitem" href={desk.rpm} download data-download data-pkg="rpm">RPM <small>Fedora y openSUSE</small></a>}
+                        aria-haspopup="menu">{P.linux[2]} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+                <div popover id="lb-linux-menu" class="lb-menu" role="menu" aria-label={P.linux[4]}>
+                  {desk.deb && <a role="menuitem" href={desk.deb} download data-download data-pkg="deb">DEB <small>{P.linux[5]}</small></a>}
+                  {desk.rpm && <a role="menuitem" href={desk.rpm} download data-download data-pkg="rpm">RPM <small>{P.linux[6]}</small></a>}
                 </div>
               </>
-            : <Button disabled size="sm">Próximamente para Linux</Button>}
+            : <Button disabled size="sm">{P.linux[3]}</Button>}
         </BentoCard>
       </Bento>
-      <p class="lb-note reveal">Las versiones que se descargan de esta página tienen todo el juego y la red local; solo les faltan los logros y las donaciones, que van con el App Store y Google Play.</p>
+      <p class="lb-note reveal">{P.note}</p>
     </Section>
 
-    <Section id="mesas" center eyebrow="cada juego, su mesa" title="Cartas que da gusto" accent="tener en la mano."
-             sub="La Baraja Mochi: figuras con carita, palos de colores y animaciones al repartir, jugar y ganar la baza. En vertical o en horizontal.">
+    <Section id="mesas" center eyebrow={t.tables.eyebrow} title={t.tables.title} accent={t.tables.accent} sub={t.tables.sub}>
       <div class="lb-gallery">
-        <figure class="dv-phone reveal"><img src={`${IMG}iphone-brisca.webp`} alt="Mesa de Brisca contra Drácula, con el triunfo de espadas" width="603" height="1311" loading="lazy"><figcaption>Brisca</figcaption></figure>
-        <figure class="dv-phone reveal"><img src={`${IMG}iphone-tute.webp`} alt="Mesa de Tute: tus diez cartas abajo y el monte con el triunfo" width="603" height="1311" loading="lazy"><figcaption>Tute</figcaption></figure>
-        <figure class="dv-phone reveal"><img src={`${IMG}iphone-mus.webp`} alt="Mesa de Mus con Lobo, Momia y Drácula y los lances Grande, Chica, Pares y Juego" width="603" height="1311" loading="lazy"><figcaption>Mus</figcaption></figure>
-        <figure class="dv-phone reveal"><img src={`${IMG}iphone-piramide.webp`} alt="Pirámide de cartas boca arriba con el mazo abajo" width="603" height="1311" loading="lazy"><figcaption>Pirámide</figcaption></figure>
-        <figure class="dv-phone reveal"><img src={`${IMG}iphone-solitario.webp`} alt="Solitario con siete columnas y los montones de As a Rey" width="603" height="1311" loading="lazy"><figcaption>Solitario</figcaption></figure>
+        <figure class="dv-phone reveal"><img src={`${IMG}iphone-brisca.webp`} alt={t.tables.alts[0]} width="603" height="1311" loading="lazy"><figcaption>Brisca</figcaption></figure>
+        <figure class="dv-phone reveal"><img src={`${IMG}iphone-tute.webp`} alt={t.tables.alts[1]} width="603" height="1311" loading="lazy"><figcaption>Tute</figcaption></figure>
+        <figure class="dv-phone reveal"><img src={`${IMG}iphone-mus.webp`} alt={t.tables.alts[2]} width="603" height="1311" loading="lazy"><figcaption>Mus</figcaption></figure>
+        <figure class="dv-phone reveal"><img src={`${IMG}iphone-piramide.webp`} alt={t.tables.alts[3]} width="603" height="1311" loading="lazy"><figcaption>Pirámide</figcaption></figure>
+        <figure class="dv-phone reveal"><img src={`${IMG}iphone-solitario.webp`} alt={t.tables.alts[4]} width="603" height="1311" loading="lazy"><figcaption>Solitario</figcaption></figure>
       </div>
     </Section>
 
-    <Section flush eyebrow="contra la ia" title="Rivales con personalidad." accent="Y con paciencia."
-             sub="Drácula, Momia, Lobo y compañía completan la mesa cuando faltan jugadores. Deciden solo con lo que ven: nunca miran tus cartas.">
-      <Principles items={[
-        ['Fácil', 'Para aprender: juega con ganas, pero se despista y no siempre cierra a la primera.'],
-        ['Normal', 'Juega como alguien con experiencia: guarda las buenas para el final y no te regala nada.'],
-        ['Difícil', 'Mira más allá de la jugada de ahora y aprovecha cada error. Ganarle se nota.'],
-        ['Pista', '¿No sabes qué jugar? Toca la bombilla y la IA te marca la carta que ella elegiría.'],
-      ]} />
+    <Section flush eyebrow={t.ai.eyebrow} title={t.ai.title} accent={t.ai.accent} sub={t.ai.sub}>
+      <Principles items={t.ai.items as [string, string][]} />
     </Section>
 
-    <Section id="red-local" center eyebrow="con tus amigos" title="Una mesa, varios teléfonos." accent="Cero internet."
-             sub="Quien crea la mesa hace de anfitrión; los demás se unen desde la lista o con el código de sala. Da igual el dispositivo: iPhone, iPad, teléfonos y tablets Android, Mac, Windows y Linux juegan en la misma mesa, y la IA ocupa los asientos libres.">
+    <Section id="red-local" center eyebrow={t.lan.eyebrow} title={t.lan.title} accent={t.lan.accent} sub={t.lan.sub}>
       <div class="dv-duo">
-        <figure class="dv-phone dv-main reveal"><img src={`${IMG}iphone-sala.webp`} alt="Sala de una mesa de Brisca en el iPhone con el código de sala y el iPad sentado como otro jugador" width="603" height="1311" loading="lazy"></figure>
-        <figure class="dv-tablet reveal"><img src={`${IMG}ipad-sala.webp`} alt="La misma sala de Brisca vista desde el iPad" width="1400" height="919" loading="lazy"></figure>
+        <figure class="dv-phone dv-main reveal"><img src={`${IMG}iphone-sala.webp`} alt={t.lan.alts[0]} width="603" height="1311" loading="lazy"></figure>
+        <figure class="dv-tablet reveal"><img src={`${IMG}ipad-sala.webp`} alt={t.lan.alts[1]} width="1400" height="919" loading="lazy"></figure>
       </div>
     </Section>
 
-    <Section flush center eyebrow="listo en un minuto" title="Crea. Únete." accent="Reparte.">
-      <Steps items={[
-        ['Crea la mesa', 'En <b>Red local</b>, elige el juego y toca <b>Crear mesa</b>. Tu dispositivo, sea cual sea, es el anfitrión.'],
-        ['Únete', 'Los demás la ven en su lista, en la misma Wi-Fi. Si tu red lo bloquea, escriben el <b>código de sala</b>.'],
-        ['Reparte', 'Los asientos libres los ocupa la IA. Si alguien pierde la conexión, la IA juega por él hasta que vuelva.'],
-      ]} />
+    <Section flush center eyebrow={t.steps.eyebrow} title={t.steps.title} accent={t.steps.accent}>
+      <Steps items={t.steps.items as [string, string][]} />
     </Section>
 
-    <Section id="tablet" center eyebrow="tablets y computadoras" title="Toda la mesa," accent="a lo grande."
-             sub="En iPad, en tablets Android y en la computadora, la mesa se reacomoda a la pantalla para que veas todo: tu mano, las bazas, el mazo y a tus rivales. En el teléfono, en vertical o en horizontal.">
-      <figure class="dv-tablet dv-wide reveal"><img src={`${IMG}ipad-chinchon.webp`} alt="Mesa de Chinchón en una tablet: tus cartas ordenadas abajo, con las ligadas marcadas" width="1400" height="919" loading="lazy"></figure>
+    <Section id="tablet" center eyebrow={t.tablet.eyebrow} title={t.tablet.title} accent={t.tablet.accent} sub={t.tablet.sub}>
+      <figure class="dv-tablet dv-wide reveal"><img src={`${IMG}ipad-chinchon.webp`} alt={t.tablet.alt} width="1400" height="919" loading="lazy"></figure>
     </Section>
 
-    <Section flush eyebrow="detalles" title="Pequeñas cosas" accent="que hacen la partida.">
+    <Section flush eyebrow={t.details.eyebrow} title={t.details.title} accent={t.details.accent}>
       <Bento>
-        <BentoCard span={4} title="Logros y marcadores" icon='<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'>
-          <Fragment slot="text">49 logros y 8 marcadores en Game Center y Google Play Games: juega, gana y hasta pierde para conseguirlos. Son opcionales; la app funciona igual sin iniciar sesión.</Fragment>
+        <BentoCard span={4} title={d[0][0]} icon='<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'>
+          <Fragment slot="text">{d[0][1]}</Fragment>
         </BentoCard>
-        <BentoCard title="Música 8 bits" icon='<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'>
-          <Fragment slot="text">Melodías de consola para el menú y la mesa, y efectos al repartir y ganar la baza. Se apagan con un toque.</Fragment>
+        <BentoCard title={d[1][0]} icon='<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'>
+          <Fragment slot="text">{d[1][1]}</Fragment>
         </BentoCard>
-        <BentoCard title="Vibración" icon='<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/>'>
-          <Fragment slot="text">Un toque cuando es tu turno y otro al acabar la partida.</Fragment>
+        <BentoCard title={d[2][0]} icon='<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/>'>
+          <Fragment slot="text">{d[2][1]}</Fragment>
         </BentoCard>
-        <BentoCard title="Reglas en la mesa" icon='<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>'>
-          <Fragment slot="text">Cada mesa explica su objetivo, lo que vale cada carta y las opciones que elegiste.</Fragment>
+        <BentoCard title={d[3][0]} icon='<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>'>
+          <Fragment slot="text">{d[3][1]}</Fragment>
         </BentoCard>
-        <BentoCard title="Tus variantes" icon='<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="17" r="2"/>'>
-          <Fragment slot="text">Cambio del triunfo, baraja de 40 o 48, límite para cerrar, tantos del Mus… cada mesa se ajusta a como juegas en casa.</Fragment>
+        <BentoCard title={d[4][0]} icon='<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="17" r="2"/>'>
+          <Fragment slot="text">{d[4][1]}</Fragment>
         </BentoCard>
       </Bento>
     </Section>
 
-    <Section flush eyebrow="privacidad" title="Tus partidas" accent="son solo tuyas.">
-      <Principles items={[
-        ['Sin cuentas ni servidores', 'No hay registro ni inicio de sesión. Tu nombre y tus partidas se guardan en tu dispositivo.'],
-        ['Directo en tu Wi-Fi', 'Las mesas en red van de un dispositivo a otro dentro de tu red local, sea un teléfono, una tablet o una computadora. Nada pasa por internet.'],
-        ['Sin anuncios ni rastreo', 'Ni publicidad, ni analíticas, ni funciones bloqueadas. Todos los juegos, completos y gratis.'],
-        ['Donaciones opcionales', 'Si te gusta, puedes invitarme un café desde la app. No desbloquea nada.'],
-      ]} />
+    <Section flush eyebrow={t.privacy.eyebrow} title={t.privacy.title} accent={t.privacy.accent}>
+      <Principles items={t.privacy.items as [string, string][]} />
     </Section>
 
-    <Section id="preguntas" flush center eyebrow="preguntas" title="Antes de" accent="repartir.">
-      <Faq items={[
-        ['¿Cuánto cuesta?', 'Nada. La Baraja es gratis, sin anuncios y con todos los juegos completos. Las donaciones son opcionales y no desbloquean nada.'],
-        ['¿Necesito internet?', 'No. Contra la IA se juega sin conexión. Para jugar con otras personas solo hace falta estar en la misma red Wi-Fi.'],
-        ['¿Pueden jugar juntos un iPhone, un Android y una computadora?', 'Sí. iPhone, iPad, teléfonos y tablets Android, Mac, Windows y Linux se sientan en la misma mesa en red. Si tu red bloquea la búsqueda, usa el código de sala.'],
-        ['¿Cuántos jugadores hacen falta?', 'Uno basta: la IA completa la mesa. Brisca y Tute son de 2 o de 4 por parejas, Escoba de 2 a 4, Chinchón de 2 a 6 y Mus de 4 por parejas. Pirámide y Solitario son para ti solo.'],
-        ['¿Qué pasa si alguien se desconecta?', 'Una IA ocupa su asiento al momento y se lo devuelve en cuanto vuelve a la mesa, con sus cartas.'],
-        ['¿Por qué me pide acceso a la red local?', 'Es lo que permite encontrar y crear mesas en tu Wi-Fi. Solo se usa para jugar en red.'],
-        ['¿Hay versión para computadora?', 'Sí: para Mac, Windows y Linux, que se descargan desde esta página. En un Mac con chip de Apple también puedes instalarla desde el App Store, con logros de Game Center.'],
-        ['¿Funciona en tablets Android?', 'Sí. La Baraja se adapta a teléfonos y tablets Android, en vertical o en horizontal, igual que en iPhone y iPad.'],
-        ['¿Las versiones de computadora tienen logros?', 'Las que se descargan de esta página no: los logros son los de Game Center y Google Play Games. El juego, las reglas y la red local son los mismos.'],
-      ]} />
+    <Section id="preguntas" flush center eyebrow={t.faq.eyebrow} title={t.faq.title} accent={t.faq.accent}>
+      <Faq items={t.faq.items as [string, string][]} />
     </Section>
 
-    <DownloadCta app={app} eyebrow="saca la baraja" title="¿Echamos" accent="una partida?"
-                 sub="En tu teléfono, tu tablet o tu computadora. Gratis, sin cuentas y sin anuncios."
-                 requirements={['iOS y iPadOS 27', 'Android 16 · teléfono y tablet', 'macOS 27', 'Windows 11 x64', 'Ubuntu 24.04+ · Fedora', 'Misma Wi-Fi para jugar en red']}>
+    <DownloadCta app={app} eyebrow={t.cta.eyebrow} title={t.cta.title} accent={t.cta.accent}
+                 sub={t.cta.sub} requirements={t.cta.requirements}>
       <div slot="art" class="lb-fan" aria-hidden="true">
         <img src={`${IMG}carta-as-espadas.webp`} alt="" width="300" height="468" loading="lazy">
         <img src={`${IMG}carta-as-oros.webp`} alt="" width="300" height="468" loading="lazy">
         <img src={`${IMG}carta-as-copas.webp`} alt="" width="300" height="468" loading="lazy">
       </div>
       <StoreButtons slug="labaraja" bare />
-      <Button href="#plataformas" variant="ghost">Mac, Windows y Linux</Button>
+      <Button href="#plataformas" variant="ghost">{t.hero.desktop}</Button>
     </DownloadCta>
   </main>
 
-  <Footer slot="footer" app={app} giant tagline="Brisca, Chinchón, Escoba, Tute, Mus, Pirámide y Solitario con la baraja española, en iPhone, iPad, Android, Mac, Windows y Linux. Gratis y sin anuncios." />
+  <Footer slot="footer" app={app} giant tagline={t.tagline} />
 </AppLayout>
 <script>import '../../scripts/pages/labaraja';</script>

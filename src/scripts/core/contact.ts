@@ -5,14 +5,19 @@ import { $$ } from './dom';
 
 declare const grecaptcha: { reset(): void } | undefined;
 
-export interface ContactTexts { sending: string; success: string; error: string; captcha: string }
+export interface ContactTexts { sending: string; success: string; error: string; captcha: string; simulated?: string }
 
 export const ES: ContactTexts = {
   sending: 'Enviando…',
   success: '¡Gracias! Tu mensaje llegó, te responderé pronto.',
   error: 'No se pudo enviar. Intenta de nuevo en un momento.',
   captcha: 'Marca la casilla «No soy un robot».',
+  simulated: '(simulado)',
 };
+
+/** Textos del formulario: los que puso <ContactForm> en data-texts en el idioma de la página, o en español. */
+const formTexts = (form: HTMLFormElement): ContactTexts =>
+  form.dataset.texts ? { ...ES, ...(JSON.parse(form.dataset.texts) as Partial<ContactTexts>) } : ES;
 
 const TIMEOUT = 30_000;   // igual al timeout de la función; normalmente responde en menos de 1 s
 
@@ -21,7 +26,7 @@ function loadCaptcha() {
   if (captchaLoaded) return;
   captchaLoaded = true;
   const s = document.createElement('script');
-  s.src = 'https://www.google.com/recaptcha/api.js';
+  s.src = `https://www.google.com/recaptcha/api.js?hl=${document.documentElement.lang || 'es'}`;
   s.async = s.defer = true;
   document.head.appendChild(s);
 }
@@ -32,7 +37,7 @@ interface Options {
   onDone?: (ok: boolean, text: string) => void;        // resultado del envío
 }
 
-export function initContactForm(form: HTMLFormElement, { texts = () => ES, onError, onDone }: Options = {}) {
+export function initContactForm(form: HTMLFormElement, { texts = () => formTexts(form), onError, onDone }: Options = {}) {
   const { api = '', origen = 'web' } = form.dataset;
   const captcha = form.dataset.captcha === 'true';
   const button = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
@@ -66,7 +71,7 @@ export function initContactForm(form: HTMLFormElement, { texts = () => ES, onErr
     if (!api) {
       console.info('[contacto] Envío simulado: este build no envía al micro.', body);
       form.reset();
-      done(true, `${t.success} (simulado)`);
+      done(true, `${t.success} ${t.simulated ?? ES.simulated}`);
       return;
     }
     const label = button.textContent;

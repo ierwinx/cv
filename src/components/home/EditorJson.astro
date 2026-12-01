@@ -1,14 +1,17 @@
 ---
 // iJson: árbol ⇄ texto (scripts/home/json.ts; lo monta scripts/pages/home.ts).
 import Window from '../mockups/Window.astro';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/home.json';
+const t = pick(texts, getLang(Astro.url)).json;
 ---
-<Window class="window--json" title="pedido.json">
+<Window class="window--json" title={t.title}>
   <div class="data-toolbar">
-    <span class="seg" id="jsonSeg"><b class="on">Árbol ⌘1</b><b>Texto ⌘2</b></span>
-    <span class="valid">✓ JSON válido</span>
+    <span class="seg" id="jsonSeg"><b class="on">{t.tree}</b><b>{t.text}</b></span>
+    <span class="valid">{t.valid}</span>
   </div>
   <div class="json-views">
-    <ul class="json-tree" id="jsonTree"></ul>
+    <ul class="json-tree" id="jsonTree" data-texts={JSON.stringify(t.texts)}></ul>
     <pre class="json-text" id="jsonText"></pre>
   </div>
 </Window>

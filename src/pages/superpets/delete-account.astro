@@ -1,54 +1,47 @@
 ---
-// Eliminar Cuenta — Super Pets. La estructura común está en SuperpetsShell.
+// Eliminar Cuenta — Super Pets. La estructura común está en SuperpetsShell; el texto, en data/i18n/superpets.json (es/en).
 import SuperpetsShell from '../../components/superpets/SuperpetsShell.astro';
 import ContactForm from '../../components/ui/ContactForm.astro';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/superpets.json';
+
+const all = pick(texts, getLang(Astro.url));
+const t = all.del;
 ---
-<SuperpetsShell variant="legal" title="Eliminar Cuenta — Super Pets"
-                 description="Instrucciones para eliminar tu cuenta y datos de Super Pets." deleteAccountLink>
+<SuperpetsShell variant="legal" title={t.title} description={t.description} deleteAccountLink>
 <main class="legal" id="contenido">
-    <h1>Eliminar cuenta y datos</h1>
-    <p class="last-updated">Última actualización: 2 de julio de 2026</p>
+    <h1>{t.h1}</h1>
+    <p class="last-updated">{all.shell.updated} {t.updated}</p>
 
-    <p>En Super Pets respetamos tu derecho a eliminar tu cuenta y todos los datos asociados. A continuación te explicamos cómo hacerlo.</p>
+    <p>{t.intro}</p>
 
-    <h2>Cómo eliminar tu cuenta desde la app</h2>
+    <h2>{t.stepsH}</h2>
     <ol style="padding-left: 24px; margin-bottom: 24px;">
-        <li style="margin-bottom: 12px; color: var(--text-light);">Abre Super Pets en tu iPhone</li>
-        <li style="margin-bottom: 12px; color: var(--text-light);">Ve a la pestaña <strong>Configuración</strong> (icono de engranaje)</li>
-        <li style="margin-bottom: 12px; color: var(--text-light);">Toca <strong>Perfil</strong></li>
-        <li style="margin-bottom: 12px; color: var(--text-light);">Desplázate hasta el final y toca <strong>Eliminar cuenta</strong></li>
-        <li style="margin-bottom: 12px; color: var(--text-light);">Confirma la eliminación</li>
+        {t.steps.map((s) => <li style="margin-bottom: 12px; color: var(--text-light);" set:html={s} />)}
     </ol>
 
-    <h2>¿Qué datos se eliminan?</h2>
-    <p>Al eliminar tu cuenta se borran permanentemente:</p>
+    <h2>{t.dataH}</h2>
+    <p>{t.dataP}</p>
     <ul>
-        <li>Tu perfil de usuario (nombre, email, foto)</li>
-        <li>Todas tus mascotas registradas</li>
-        <li>Historial completo de vacunaciones y desparasitaciones</li>
-        <li>Todas las recetas médicas</li>
-        <li>Fotos, documentos PDF y firmas</li>
-        <li>Preferencias y configuración de la app</li>
-        <li>Credenciales almacenadas en Keychain</li>
-        <li>Todas las notificaciones programadas</li>
+        {t.data.map((d) => <li>{d}</li>)}
     </ul>
 
-    <h2>Datos en iCloud</h2>
-    <p>Si tenías la sincronización con iCloud activada, los datos también se eliminarán de tu cuenta de iCloud. Esto puede tomar unos minutos en propagarse a todos tus dispositivos.</p>
+    <h2>{t.icloudH}</h2>
+    <p>{t.icloudP}</p>
 
-    <h2>Datos en Apple Watch y Widget</h2>
-    <p>Los datos compartidos con Apple Watch y el Widget se eliminan automáticamente al borrar tu cuenta de la app principal.</p>
+    <h2>{t.watchH}</h2>
+    <p>{t.watchP}</p>
 
-    <h2>¿Es reversible?</h2>
-    <p><strong>No.</strong> La eliminación de cuenta es permanente e irreversible. No podemos recuperar tus datos una vez eliminados. Te recomendamos exportar cualquier información importante antes de proceder.</p>
+    <h2>{t.revH}</h2>
+    <p set:html={t.revP} />
 
-    <h2 id="solicitud">Solicitar eliminación sin la app</h2>
-    <p>Si no puedes acceder a la app, también puedes solicitar la eliminación de tus datos con este formulario. Incluye el nombre de usuario o email asociado a tu cuenta para que podamos verificar tu identidad.</p>
+    <h2 id="solicitud">{t.reqH}</h2>
+    <p>{t.reqP}</p>
     <div class="support-card support-card--form">
-        <ContactForm origen="superpets-eliminar-cuenta" send="Solicitar eliminación" placeholder="Quiero eliminar mi cuenta de Super Pets. Mi nombre de usuario es…" />
+        <ContactForm origen="superpets-eliminar-cuenta" send={t.send} placeholder={t.placeholder} />
     </div>
 
-    <h2>Contacto</h2>
-    <p>Si tienes dudas sobre la eliminación de datos, escríbenos desde el <a href="support.html#contacto">formulario de soporte</a>.</p>
+    <h2>{t.contactH}</h2>
+    <p set:html={t.contactP} />
 </main>
 </SuperpetsShell>

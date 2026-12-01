@@ -6,6 +6,20 @@ import { initGlyphs } from '../core/glyphs';
 import { initNav } from '../core/nav';
 import { initMagnetic, tilt } from '../core/pointer';
 import { onceVisible } from '../core/reveal';
+import { fill, readTexts } from '../core/texts';
+
+// Textos en el idioma de la página: los pone la página al compilar en data-texts (data/i18n/ijson.json → js, keys, perf)
+type Texts = {
+  js: {
+    sample: string; lab: string; err: Record<'control' | 'unclosed' | 'key' | 'colon' | 'commaBrace' | 'commaBracket' | 'early' | 'invalid' | 'trailing', string>;
+    line: string; invalidJson: string; noUseful: string; preserved: string; noDiff: string;
+    numOne: string; numMany: string; movedOne: string; movedMany: string; dupOne: string; dupMany: string;
+  };
+  keys: [string[], string][];
+  locale: string;
+};
+const T = readTexts<Texts>($('main')!);
+const { err: ERR } = T.js;
 
 type Kind = 'object' | 'array' | 'string' | 'number' | 'bool' | 'null';
 type Node = { k: Kind; raw?: string; v?: unknown; kids?: { key: string | null; node: Node }[] };
@@ -23,10 +37,10 @@ function parseJSON(src: string): Node {
     const s = i++;
     while (i < src.length && src[i] !== '"') {
       if (src[i] === "\\") i++;
-      else if (src[i] < " ") fail("Carácter de control dentro de un texto");
+      else if (src[i] < " ") fail(ERR.control);
       i++;
     }
-    if (i >= src.length) fail("Falta cerrar el texto con \"");
+    if (i >= src.length) fail(ERR.unclosed);
     i++;
     const raw = src.slice(s, i);
     return { k: "string", raw, v: JSON.parse(raw) };
@@ -38,13 +52,13 @@ function parseJSON(src: string): Node {
       i++; const kids: NonNullable<Node["kids"]> = []; ws();
       if (src[i] === "}") { i++; return { k: "object", kids }; }
       for (;;) {
-        ws(); if (src[i] !== '"') fail("Se esperaba una clave entre comillas");
+        ws(); if (src[i] !== '"') fail(ERR.key);
         const key = str().v; ws();
-        if (src[i] !== ":") fail("Se esperaban dos puntos después de la clave");
+        if (src[i] !== ":") fail(ERR.colon);
         i++; kids.push({ key, node: val() }); ws();
         if (src[i] === ",") { i++; continue; }
         if (src[i] === "}") { i++; return { k: "object", kids }; }
-        fail("Se esperaba una coma o }");
+        fail(ERR.commaBrace);
       }
     }
     if (c === "[") {
@@ -54,7 +68,7 @@ function parseJSON(src: string): Node {
         kids.push({ key: null, node: val() }); ws();
         if (src[i] === ",") { i++; continue; }
         if (src[i] === "]") { i++; return { k: "array", kids }; }
-        fail("Se esperaba una coma o ]");
+        fail(ERR.commaBracket);
       }
     }
     if (c === '"') return str();
@@ -62,10 +76,10 @@ function parseJSON(src: string): Node {
     if (m && m[0]) { i += m[0].length; return { k: "number", raw: m[0] }; }
     for (const [w, k] of [["true", "bool"], ["false", "bool"], ["null", "null"]] as const)
       if (src.startsWith(w, i)) { i += w.length; return { k, raw: w }; }
-    return fail(i >= src.length ? "El documento termina antes de tiempo" : "Valor no válido");
+    return fail(i >= src.length ? ERR.early : ERR.invalid);
   }
   const root = val(); ws();
-  if (i < src.length) fail("Hay contenido después del final del JSON");
+  if (i < src.length) fail(ERR.trailing);
   return root;
 }
 
@@ -88,17 +102,7 @@ function format(node: Node, indent: string, html: boolean) {
 }
 
 /* ---------- ventana del héroe ---------- */
-const SAMPLE = `{
-  "pedido": "A-1042",
-  "cliente": { "nombre": "Ana Ruiz", "vip": true },
-  "total": 120.50,
-  "id_externo": 12345678901234567890,
-  "cupon": null,
-  "lineas": [
-    { "producto": "Café de Chiapas", "cantidad": 2 },
-    { "producto": "Pan de muerto", "cantidad": 1 }
-  ]
-}`;
+const SAMPLE = T.js.sample;
 const heroTree = parseJSON(SAMPLE);
 const BADGE: Record<Kind, string> = { object: "{ }", array: "[ ]", string: "abc", number: "123", bool: "0|1", null: "∅" };
 const isIdent = (k: string) => /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(k);
@@ -175,18 +179,7 @@ if (!reduce && finePointer) {
 }
 
 /* ---------- laboratorio de fidelidad ---------- */
-const LAB = `{
-  "pedido": "A-1042",
-  "total": 120.50,
-  "descuento": 0.0,
-  "id_externo": 12345678901234567890,
-  "distancia_m": 1e4,
-  "lineas": {
-    "3": "café",
-    "10": "pan",
-    "1": "leche"
-  }
-}`;
+const LAB = T.js.lab;
 const src = $<HTMLTextAreaElement>("#src")!; src.value = LAB;
 let labIndent = "  ";
 
@@ -230,21 +223,21 @@ function renderLab() {
   try { tree = parseJSON(text); }
   catch (err) {
     const e = err as ParseError;
-    $("#out-ijson")!.innerHTML = `<span class="err-line">Línea ${e.line}, columna ${e.col}\n${esc(e.message)}</span>`;
-    $("#v-ijson")!.innerHTML = `<span class="chip badc">JSON no válido</span>`;
+    $("#out-ijson")!.innerHTML = `<span class="err-line">${fill(T.js.line, { line: e.line, col: e.col })}\n${esc(e.message)}</span>`;
+    $("#v-ijson")!.innerHTML = `<span class="chip badc">${T.js.invalidJson}</span>`;
     $("#out-generic")!.innerHTML = `<span class="err-line">SyntaxError</span>`;
-    $("#v-generic")!.innerHTML = `<span class="chip">Sin línea ni columna útiles</span>`;
+    $("#v-generic")!.innerHTML = `<span class="chip">${T.js.noUseful}</span>`;
     return;
   }
   $("#out-ijson")!.innerHTML = format(tree, labIndent, true);
-  $("#v-ijson")!.innerHTML = `<span class="chip goodc">✓ Números y orden conservados</span>`;
+  $("#v-ijson")!.innerHTML = `<span class="chip goodc">${T.js.preserved}</span>`;
   const g = genericOutput(tree, JSON.parse(text));
   $("#out-generic")!.innerHTML = g.html;
   const chips: string[] = [];
-  if (g.numbers) chips.push(`${g.numbers} ${g.numbers === 1 ? "número reescrito" : "números reescritos"}`);
-  if (g.moved) chips.push(`${g.moved} ${g.moved === 1 ? "clave movida" : "claves movidas"}`);
-  if (g.dupes) chips.push(`${g.dupes} ${g.dupes === 1 ? "clave duplicada perdida" : "claves duplicadas perdidas"}`);
-  $("#v-generic")!.innerHTML = chips.length ? chips.map(c => `<span class="chip badc">✕ ${c}</span>`).join("") : `<span class="chip">Sin diferencias con este ejemplo</span>`;
+  if (g.numbers) chips.push(`${g.numbers} ${g.numbers === 1 ? T.js.numOne : T.js.numMany}`);
+  if (g.moved) chips.push(`${g.moved} ${g.moved === 1 ? T.js.movedOne : T.js.movedMany}`);
+  if (g.dupes) chips.push(`${g.dupes} ${g.dupes === 1 ? T.js.dupOne : T.js.dupMany}`);
+  $("#v-generic")!.innerHTML = chips.length ? chips.map(c => `<span class="chip badc">✕ ${c}</span>`).join("") : `<span class="chip">${T.js.noDiff}</span>`;
 }
 let labTimer: ReturnType<typeof setTimeout>; src.addEventListener("input", () => { clearTimeout(labTimer); labTimer = setTimeout(renderLab, 150); });
 for (const [id, ind] of [["#st-pretty", "  "], ["#st-compact", ""]])
@@ -252,18 +245,17 @@ for (const [id, ind] of [["#st-pretty", "  "], ["#st-compact", ""]])
 renderLab();
 
 /* ---------- atajos ---------- */
-const KEYS: [string[], string][] = [[["⌘", "1"], "Ver como árbol"], [["⌘", "2"], "Ver como texto"], [["⌥", "⌘", "B"], "Embellecer"], [["⌥", "⌘", "M"], "Compactar"],
-  [["⌘", "↩"], "Insertar debajo"], [["⇧", "⌘", "↩"], "Insertar hijo"], [["⌘", "D"], "Duplicar"], [["⌥", "⌘", "↑"], "Mover arriba"],
-  [["⇧", "⌘", "C"], "Copiar ruta"], [["⇧", "⌘", "V"], "Pegar JSON como nodo"], [["⌘", "L"], "Ir a línea"], [["⇧", "⌘", "E"], "Exportar bonito"]];
+const KEYS = T.keys;
 $("#keys")!.innerHTML = KEYS.map(([caps, l]) => `<div class="key"><div class="caps">${caps.map(c => `<kbd class="cap">${c}</kbd>`).join("")}</div><span>${l}</span></div>`).join("");
 
 /* ---------- tarjetas con foco de luz; botones magnéticos y contadores comunes ---------- */
 $$(".card").forEach(c => tilt(c, { rotate: false, x: "--mx", y: "--my", unit: "px" }));
 initMagnetic();
-// Cifras como en la app: miles con espacio y decimales con coma (100 000 · 0,42)
+// Cifras como en la app: en español, miles con espacio y decimales con coma (100 000 · 0,42); en inglés, el formato normal
 const fmtNum = (v: number, el: HTMLElement) => {
   const dec = +(el.dataset.dec || 0);
-  return v.toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/,/g, ' ').replace(/\./g, ',');
+  const out = v.toLocaleString(T.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return T.locale.startsWith('es') ? out.replace(/,/g, ' ').replace(/\./g, ',') : out;
 };
 initCounters('[data-count]', { duration: 1300, power: 3, threshold: .35, format: fmtNum });
 

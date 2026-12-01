@@ -9,6 +9,9 @@
      válido; /CV/ con noindex y fuera del sitemap.
   4. CSP: todas las páginas llevan su Content-Security-Policy antes de cualquier script o
      estilo, y la huella de cada script en línea está en ella (si no, el navegador lo bloquea).
+  5. Inglés (/en/): cada página tiene su versión en español, <html lang="en">, hreflang, enlaces internos
+     hacia lo ya traducido (localize()) y nada de «¿» o «¡» en el texto; los JSON de src/data/i18n tienen las
+     mismas claves en es y en; /cursos/ y /CV/ no se traducen.
 
 Sale con código 1 si algo falla, así que sirve igual en local y en CI.
 """
@@ -113,7 +116,7 @@ def check_seo(files):
             if f'/{rel}'.replace('index.html', '') in sitemap:
                 errors.append(f'/{rel} no debe estar en el sitemap')
             continue
-        if re.fullmatch(r'[^/]+/(?:privacy|terms)\.html', rel):
+        if re.fullmatch(r'(?:en/)?[^/]+/(?:privacy|terms)\.html', rel):
             if 'content="noindex, follow"' not in text:
                 errors.append(f'/{rel} debe llevar noindex, follow (privacidad y términos no compiten con la app)')
             if f'/{rel}<' in sitemap:
@@ -146,6 +149,89 @@ def check_csp(files):
         for h in script_hashes(text):
             if h not in policy.group(1):
                 errors.append(f'/{rel}: un script en línea no está en la CSP ({h})')
+
+
+def page_file(href):
+    """Enlace interno → archivo de dist/: /x/ → x/index.html, /x/y.html → x/y.html, / → index.html."""
+    path = re.split(r'[?#]', href, maxsplit=1)[0].lstrip('/')
+    return path + 'index.html' if path == '' or path.endswith('/') else path
+
+
+def shape(value):
+    """Forma de un JSON (claves y largo de listas) para comparar los textos en es y en."""
+    if isinstance(value, dict):
+        return {k: shape(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [shape(v) for v in value]
+    return type(value).__name__
+
+
+def check_i18n(files):
+    folder = os.path.join(SRC, 'data', 'i18n')
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not name.endswith('.json'):
+            continue
+        with open(os.path.join(folder, name), encoding='utf-8') as f:
+            data = json.load(f)
+        if set(data) != {'es', 'en'}:
+            errors.append(f'src/data/i18n/{name}: debe tener solo «es» y «en»')
+        elif shape(data['es']) != shape(data['en']):
+            errors.append(f'src/data/i18n/{name}: «es» y «en» no tienen las mismas claves (o el mismo largo de listas)')
+
+    # legal.en.json es legal.json traducido: debe tener exactamente la misma forma (apps, claves y largo de listas)
+    legal_es, legal_en = (json.load(open(os.path.join(SRC, 'data', n), encoding='utf-8')) for n in ('legal.json', 'legal.en.json'))
+    if set(legal_es['apps']) != set(legal_en['apps']):
+        errors.append('src/data/legal.en.json: debe tener las mismas apps que legal.json')
+    for slug, data in legal_es['apps'].items():
+        if slug in legal_en['apps'] and shape(data) != shape(legal_en['apps'][slug]):
+            errors.append(f'src/data/legal.en.json: «{slug}» no tiene la misma forma que en legal.json')
+
+    # Traducciones dentro de los datos (bloque `en` de apps.json, home.json…): cada campo de `en` existe en el
+    # español con la misma forma (lib/i18n.ts → localized reemplaza campo por campo).
+    def walk(node, where):
+        if isinstance(node, list):
+            for i, item in enumerate(node):
+                walk(item, f'{where}[{i}]')
+        elif isinstance(node, dict):
+            # {es, en} lado a lado (cv.json, data/i18n) no es un bloque de reemplazo: eso lo revisa shape()
+            overrides = {} if 'es' in node else (node.get('en') or {})
+            for key, value in overrides.items():
+                if key not in node:
+                    errors.append(f'{where}.en.{key}: no existe «{key}» en español')
+                elif not isinstance(value, type(node[key])):
+                    errors.append(f'{where}.en.{key}: no tiene la misma forma que en español')
+            for key, value in node.items():
+                if key != 'en':
+                    walk(value, f'{where}.{key}')
+    for name in sorted(os.listdir(os.path.join(SRC, 'data'))):
+        if name.endswith('.json'):
+            with open(os.path.join(SRC, 'data', name), encoding='utf-8') as f:
+                walk(json.load(f), f'src/data/{name}')
+
+    for rel in sorted(f for f in files if f.startswith('en/') and f.endswith('.html')):
+        base = rel[len('en/'):]
+        if base.lower().startswith(('cursos/', 'cv/')):
+            errors.append(f'/{rel}: /cursos/ y /CV/ no se traducen')
+        if base not in files:
+            errors.append(f'/{rel}: no existe su versión en español /{base}')
+        text = read(rel)
+        if not re.search(r'<html[^>]*\blang="en"', text):
+            errors.append(f'/{rel}: debe llevar <html lang="en">')
+        if 'hreflang="es"' not in text:
+            errors.append(f'/{rel}: le falta el hreflang a su versión en español')
+        # Enlaces <a> internos; los que llevan hreflang son el botón y el aviso de idioma (van al español a propósito).
+        hrefs = {m.group(1) for tag in re.findall(r'<a\b[^>]*>', text) if 'hreflang=' not in tag
+                 for m in [re.search(r'\shref="(/[^"]*)"', tag)] if m}
+        for href in sorted(hrefs):
+            if not href.startswith(('/en/', '/_astro/')) and f'en/{page_file(href)}' in files:
+                errors.append(f'/{rel}: el enlace {href} lleva al español y ya existe /en{href} (usa localize())')
+        visible = re.sub(r'<(script|style)\b.*?</\1>|<!--.*?-->', '', text, flags=re.S)
+        visible = re.sub(r'<[^>]*\blang="es"[^>]*>.*?</(a|div|span)>', '', visible, flags=re.S)   # botón y aviso de idioma
+        for m in re.finditer(r'[¿¡]', visible):
+            line = visible.count('\n', 0, m.start()) + 1
+            snippet = re.sub(r'<[^>]+>', ' ', visible[max(0, m.start() - 30):m.start() + 60]).split()
+            errors.append(f'/{rel}: texto en español («{" ".join(snippet)[:70]}», línea ~{line} sin scripts)')
+            break
 
 
 SRC = os.path.join(ROOT, 'src')
@@ -244,6 +330,7 @@ def main():
     site = check_local_urls(files)
     check_seo(files)
     check_csp(files)
+    check_i18n(files)
     if errors:
         print('\n'.join(errors))
         sys.exit(f'\n✗ {len(errors)} problema(s) en dist/ (SITE={site}).')

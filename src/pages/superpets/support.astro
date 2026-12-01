@@ -1,38 +1,41 @@
 ---
-// Soporte — Super Pets. La estructura común está en SuperpetsShell.
+// Soporte — Super Pets. La estructura común está en SuperpetsShell; el texto, en data/i18n/superpets.json (es/en).
 import SuperpetsShell from '../../components/superpets/SuperpetsShell.astro';
 import ContactForm from '../../components/ui/ContactForm.astro';
 import Faq from '../../components/sections/Faq.astro';
-import { FAQ } from '../../components/superpets/faq';
+import { getFaq } from '../../components/superpets/faq';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/superpets.json';
 
+const lang = getLang(Astro.url);
+const t = pick(texts, lang).support;
 ---
-<SuperpetsShell variant="legal" title="Soporte — Super Pets"
-                 description="Centro de soporte de Super Pets. Encuentra respuestas a tus preguntas o contáctanos.">
+<SuperpetsShell variant="legal" title={t.title} description={t.description}>
 <main class="support">
-    <h1>Centro de Soporte</h1>
-    <p class="subtitle">Estamos aquí para ayudarte. Encuentra respuestas a las preguntas más comunes o contáctanos directamente.</p>
+    <h1>{t.h1}</h1>
+    <p class="subtitle">{t.subtitle}</p>
 
     <!-- ── Contacto ──────────────────────── -->
     <div class="support-card">
-        <h3>Contacto directo</h3>
-        <p>Si necesitas ayuda personalizada, usa el <a href="#contacto">formulario de contacto</a> o la sección de Comentarios dentro de la app (Configuración &rarr; Comentarios).</p>
+        <h3>{t.directH}</h3>
+        <p set:html={t.directP} />
     </div>
 
     <div class="support-card">
-        <h3>Requisitos del sistema</h3>
-        <p>Super Pets requiere iOS 17.6 o superior. Compatible con iPhone y iPad. Funciones adicionales disponibles para Apple Watch (watchOS 10.6+), widgets de pantalla de inicio, Centro de control y Live Activities en la Dynamic Island.</p>
+        <h3>{t.reqH}</h3>
+        <p>{t.reqP}</p>
     </div>
 
     <!-- ── FAQ ────────────────────────────── -->
-    <h2 style="margin-top: 48px; margin-bottom: 24px;">Preguntas frecuentes</h2>
+    <h2 style="margin-top: 48px; margin-bottom: 24px;">{t.faqH}</h2>
 
-    <Faq items={FAQ} />
+    <Faq items={getFaq(lang)} />
 
     <!-- ── Más ayuda ──────────────────────── -->
     <div class="support-card support-card--form" id="contacto" style="margin-top: 48px;">
-        <h3>¿No encontraste lo que buscas?</h3>
-        <p>Cuéntanos tu problema y te responderemos lo antes posible.</p>
-        <ContactForm origen="superpets" placeholder="Describe tu problema: modelo de iPhone, versión de iOS y qué estabas haciendo." />
+        <h3>{t.moreH}</h3>
+        <p>{t.moreP}</p>
+        <ContactForm origen="superpets" placeholder={t.placeholder} />
     </div>
 </main>
 </SuperpetsShell>

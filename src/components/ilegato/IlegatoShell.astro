@@ -9,6 +9,8 @@ import GlyphField from '../ui/GlyphField.astro';
 import { getApp } from '../../lib/apps';
 import '../../styles/pages/ilegato.css';
 import Grain from '../ui/Grain.astro';
+import { getLang, pick, uiTexts } from '../../lib/i18n';
+import texts from '../../data/i18n/ilegato.json';
 
 type Home = { variant: 'home' };
 type Legal = {
@@ -18,16 +20,18 @@ type Legal = {
   eyebrow: string;
   heading: string;     // h1; el remate va en degradado
   accent: string;
-  updated?: string;    // «Última actualización: …»
+  updated?: string;    // fecha de «Última actualización: …» (ya en el idioma de la página)
 };
 type Props = Home | Legal;
 
 const props = Astro.props;
 const app = getApp('ilegato');
 const home = props.variant === 'home';
-const links: [string, string][] = home
-  ? [['#porque', 'Por qué'], ['#recorrido', 'La app'], ['#ecualizador', 'Ecualizador'], ['#android', 'Android'], ['#auto', 'En el auto'], ['#preguntas', 'Preguntas']]
-  : [['index.html', 'Inicio'], ['privacy.html', 'Privacidad'], ['terms.html', 'Términos'], ['support.html', 'Soporte']];
+const lang = getLang(Astro.url);
+const t = pick(texts, lang).shell;
+// En /en/ilegato/ las rutas relativas del español ya no apuntan a la carpeta de la app
+const rel = (file: string) => (lang === 'en' ? `/ilegato/${file}` : file);
+const links = (home ? t.navHome : t.navLegal) as [string, string][];
 ---
 <AppPage slug="ilegato" title={home ? undefined : props.title} description={home ? undefined : props.description} skipTo={home ? 'top' : 'doc'}>
   <slot name="head" slot="head" />
@@ -40,10 +44,10 @@ const links: [string, string][] = home
   <GlyphField app={app} />
 
   <Nav app={app} links={links} home={home ? '#top' : 'index.html'}>
-    <img slot="logo" src="img/icon-512.webp" alt="" width="36" height="36">
+    <img slot="logo" src={rel('img/icon-512.webp')} alt="" width="36" height="36">
     {home
-      ? <Button slot="cta" href="#descargar" size="sm">Descargar</Button>
-      : <Button slot="cta" href="support.html#contacto" size="sm">Contacto</Button>}
+      ? <Button slot="cta" href="#descargar" size="sm">{uiTexts(lang).app.nav.download}</Button>
+      : <Button slot="cta" href="support.html#contacto" size="sm">{t.contact}</Button>}
   </Nav>
 
   {home ? <slot /> : (
@@ -51,13 +55,13 @@ const links: [string, string][] = home
       <div class="wrap">
         <p class="eyebrow reveal">{props.eyebrow}</p>
         <h1 class="split">{props.heading} <span class="grad">{props.accent}</span></h1>
-        {props.updated && <p class="updated">Última actualización: {props.updated}</p>}
+        {props.updated && <p class="updated">{t.updated} {props.updated}</p>}
         <slot />
       </div>
     </main>
   )}
 
-  <Footer app={app} giant={home} tagline="Música sin pérdida para iPhone, iPad, CarPlay, Android y Android Auto. Sin suscripciones, sin cuentas y sin rastreo." />
+  <Footer app={app} giant={home} tagline={t.tagline} />
 
   <script>import '../../scripts/pages/ilegato';</script>
 </AppPage>

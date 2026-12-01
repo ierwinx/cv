@@ -4,15 +4,18 @@
 // sección, p. ej. un canvas) y "extra" (debajo de los requisitos, p. ej. el SHA-256).
 import '../../styles/tokens.css';
 import './download.css';
+import { getLang, uiTexts } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
 import type { App } from '../../lib/apps';
 
 interface Props { app: App; eyebrow?: string; title: string; accent: string; sub: string; requirements?: string[]; icon?: string; id?: string; [attr: `data-${string}`]: string }
 const { app, eyebrow, title, accent, sub, requirements = [], icon = app.home?.logo ?? app.icon, id = 'descargar', ...attrs } = Astro.props;
+const iconAlt = fill(uiTexts(getLang(Astro.url)).app.iconAlt, { name: app.name });
 ---
 <section id={id} class="ui-final" {...attrs}>
   {Astro.slots.has('bg') && <div class="ui-final-bg" aria-hidden="true"><slot name="bg" /></div>}
   <div class="ui-final-wrap">
-    <img class="ui-final-icon" src={icon} alt={`Ícono de ${app.name}`} width="150" height="150">
+    <img class="ui-final-icon" src={icon} alt={iconAlt} width="150" height="150">
     <slot name="art" />
     {eyebrow && <p class="ui-eyebrow reveal">{eyebrow}</p>}
     <h2 class="split">{title} <span class="ui-grad">{accent}</span></h2>

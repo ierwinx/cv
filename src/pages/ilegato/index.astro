@@ -6,96 +6,70 @@ import Faq from '../../components/sections/Faq.astro';
 import DownloadCta from '../../components/sections/DownloadCta.astro';
 import Button from '../../components/ui/Button.astro';
 import { getApp } from '../../lib/apps';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/ilegato.json';
 
 const app = getApp('ilegato');
+const lang = getLang(Astro.url);
+const t = pick(texts, lang).home;
+const FAQ = pick(texts, lang).faq as [string, string][];
+// En /en/ilegato/ las rutas relativas del español ya no apuntan a la carpeta de la app
+const rel = (file: string) => (lang === 'en' ? `/ilegato/${file}` : file);
 
+// Aquí solo viven lo que no es texto (íconos, colores, tamaños); los textos están en data/i18n/ilegato.json
 type Card = { span: number; c: string; d?: string; icon: string; title: string; text: string; extra?: string };
 const card = ({ c, d }: Card) => `--c:${c}` + (d ? `; --d:${d}` : '');
 
 const FORMATS = ['FLAC', 'ALAC', 'AIFF', 'WAV', 'CAF', 'AAC', 'MP3'];
 
-const WHY: Card[] = [
-  { span: 4, c: '#f5c451', icon: '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4M21 12h0"/>', title: 'Sin pérdida. De verdad.',
-    text: 'FLAC, ALAC, AIFF, WAV y CAF suenan tal como se grabaron. Los archivos de alta resolución llevan la insignia <b style="color:var(--gold)">HI-RES</b> junto a su formato real: códec, bits y frecuencia.',
-    extra: '<div class="big grad">24 bit</div>' },
-  { span: 2, c: '#2ee6a6', d: '100ms', icon: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', title: 'Cero suscripciones',
-    text: 'Sin cuentas, sin mensualidades, sin anuncios. Tu música no caduca.',
-    extra: '<div class="big">$0<small style="font-size:.3em;color:var(--muted)">/mes</small></div>' },
-  { span: 2, c: '#3fa9ff', icon: '<path d="M4 12c2-4 4-4 6 0s4 4 6 0 3-3 4-2"/>', title: 'Sin pausas',
-    text: 'Los discos en vivo y conceptuales fluyen sin silencios entre canciones.' },
-  { span: 2, c: '#ec4899', d: '100ms', icon: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', title: 'Tu privacidad intacta',
-    text: 'Sin cuentas, sin anuncios y sin rastreo. Tu biblioteca vive en tu dispositivo.' },
-  { span: 2, c: '#7c5cff', d: '200ms', icon: '<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8 9.5 8z"/>', title: 'Se ve como suena',
-    text: 'El tema Dinámico toma los colores de la portada que está sonando. Toda la app respira con tu música.' },
-  { span: 3, c: '#3fa9ff', icon: '<rect x="2" y="5" width="13" height="10" rx="2"/><path d="M8 19h3M17 8h4v11h-4z"/>', title: 'En toda tu casa',
-    text: 'AirPlay 2, Bluetooth y <b>Google Cast</b> desde una sola pantalla, en iPhone y en Android. Tu TV, tus HomePod, tus bocinas Nest: la cola, el aleatorio y la repetición siguen funcionando igual.' },
-  { span: 3, c: '#2ee6a6', d: '100ms', icon: '<path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 17v2M17 17v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>', title: 'En el auto y por voz',
-    text: 'CarPlay y Android Auto con tu biblioteca completa y el ecualizador. En iPhone, también Siri: <i>"Oye Siri, pon Silverstein en iLegato"</i>.' },
+const WHY_STYLE: Pick<Card, 'span' | 'c' | 'd' | 'icon' | 'extra'>[] = [
+  { span: 4, c: '#f5c451', icon: '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4M21 12h0"/>', extra: '<div class="big grad">24 bit</div>' },
+  { span: 2, c: '#2ee6a6', d: '100ms', icon: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', extra: `<div class="big">$0<small style="font-size:.3em;color:var(--muted)">${t.why.perMonth}</small></div>` },
+  { span: 2, c: '#3fa9ff', icon: '<path d="M4 12c2-4 4-4 6 0s4 4 6 0 3-3 4-2"/>' },
+  { span: 2, c: '#ec4899', d: '100ms', icon: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>' },
+  { span: 2, c: '#7c5cff', d: '200ms', icon: '<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8 9.5 8z"/>' },
+  { span: 3, c: '#3fa9ff', icon: '<rect x="2" y="5" width="13" height="10" rx="2"/><path d="M8 19h3M17 8h4v11h-4z"/>' },
+  { span: 3, c: '#2ee6a6', d: '100ms', icon: '<path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 17v2M17 17v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>' },
 ];
+const WHY: Card[] = WHY_STYLE.map((c, i) => ({ ...c, title: t.why.cards[i][0], text: t.why.cards[i][1] }));
 
-// Celdas: true → ✓, false → ✕, texto → matiz.
-const COMPARE: [string, ...(boolean | string)[]][] = [
-  ['Reproduce la música que ya tienes (FLAC, AIFF, WAV…)', true, false, 'A veces'],
-  ['Sin suscripción ni cuenta', true, false, true],
-  ['Funciona sin internet, siempre', true, 'Con descargas', true],
-  ['Formato real visible (bits y kHz) e insignia Hi-Res', true, 'Parcial', false],
-  ['Ecualizador de 10 bandas con presets por género', true, 'Básico', 'A veces'],
-  ['CarPlay, Android Auto, AirPlay y Google Cast', true, 'Varía', false],
-  ['Editor de etiquetas y carátulas', true, false, 'A veces'],
-  ['Sin anuncios ni rastreo', true, 'Varía', 'Varía'],
+// Celdas: true → ✓, false → ✕, clave → matiz (t.compare.cells)
+type Cell = boolean | keyof typeof t.compare.cells;
+const COMPARE: Cell[][] = [
+  [true, false, 'sometimes'],
+  [true, false, true],
+  [true, 'downloads', true],
+  [true, 'partial', false],
+  [true, 'basic', 'sometimes'],
+  [true, 'varies', false],
+  [true, false, 'sometimes'],
+  [true, 'varies', 'varies'],
 ];
-const mark = (v: boolean | string) => (v === true ? '<span class="yes">✓</span>' : v === false ? '<span class="no">✕</span>' : `<span class="meh">${v}</span>`);
+const mark = (v: Cell) => (v === true ? '<span class="yes">✓</span>' : v === false ? '<span class="no">✕</span>' : `<span class="meh">${t.compare.cells[v]}</span>`);
 
-type Step = { shot: string; alt: string; glow: string; eyebrow: string; title: string; accent: string; text: string; list?: string[] };
-const STORY: Step[] = [
-  { shot: 'reproductor', alt: 'Reproductor', glow: '#7c5cff', eyebrow: '01 · Reproductor', title: 'Escucha', accent: 'cada detalle.',
-    text: 'La carátula en grande, el formato real de cada archivo y una barra de progreso con ondas que reaccionan a la música.',
-    list: ['Insignia Hi-Res y formato exacto: FLAC · 24 bit · 44.1 kHz', 'Tres estilos de barra: Onda, Forma de onda y Espectro', 'Controles en la pantalla bloqueada: en el Centro de control del iPhone y en la notificación de Android'] },
-  { shot: 'ecualizador', alt: 'Ecualizador', glow: '#2ee6a6', eyebrow: '02 · Ecualizador', title: 'El sonido,', accent: 'a tu gusto.',
-    text: 'Diez bandas con el espectro en vivo y más de 30 presets por género, tono y uso. O ajusta las bandas y guarda los tuyos.',
-    list: ['Metalcore, Deathcore, Post-hardcore, Midwest emo, Punk…', 'Automático por género: se elige solo según la etiqueta de la canción'] },
-  { shot: 'letras', alt: 'Letras sincronizadas', glow: '#3fa9ff', eyebrow: '03 · Letras', title: 'Canta', accent: 'cada palabra.',
-    text: 'Las letras guardadas en tus archivos, sincronizadas línea por línea cuando vienen con tiempos (.lrc).' },
-  { shot: 'artista', alt: 'Página de artista', glow: '#ec4899', eyebrow: '04 · Biblioteca', title: 'Toda tu música,', accent: 'ordenada.',
-    text: 'Copias tus carpetas a tu iPhone o a la carpeta Música de tu Android y iLegato lee las etiquetas: artistas de la A a la Z, álbumes por año, discos separados. Se actualiza sola cuando agregas música.',
-    list: ['Fotos de artista y carátulas que puedes cambiar', 'Editor de etiquetas: título, artista, álbum, letra y más'] },
-  { shot: 'temas', alt: 'Temas', glow: '#f5c451', eyebrow: '05 · Temas', title: 'Colores que', accent: 'siguen tu música.',
-    text: 'Dinámico toma los tonos de la portada que suena. También Aurora, Tokyo Night, Atardecer y Grafito. Los efectos se reducen solos con Ahorro de batería.' },
-  { shot: 'dispositivos', alt: 'Dispositivos', glow: '#3fa9ff', eyebrow: '06 · Dispositivos', title: 'Suena en', accent: 'toda tu casa.',
-    text: 'Apple TV, HomePod y bocinas AirPlay 2, audífonos Bluetooth o tu TV y bocinas con Google Cast. Todo desde una sola pantalla, en tu iPhone o en tu Android.' },
+// Pantallas del recorrido (img/iphone-<shot>.webp) y su resplandor; el texto de cada paso está en t.story.steps
+const STORY_STYLE: [shot: string, glow: string][] = [
+  ['reproductor', '#7c5cff'], ['ecualizador', '#2ee6a6'], ['letras', '#3fa9ff'], ['artista', '#ec4899'], ['temas', '#f5c451'], ['dispositivos', '#3fa9ff'],
 ];
+const STORY = STORY_STYLE.map(([shot, glow], i) => ({ shot, glow, ...t.story.steps[i] }));
 
-const IPAD: [file: string, label: string, alt: string][] = [
-  ['biblioteca', 'Biblioteca', 'iLegato en iPad con dos paneles: artistas y discografía'],
-  ['reproductor', 'Reproductor', 'Reproductor en iPad en horizontal'],
-  ['letras', 'Letras', 'Letras junto a la carátula en iPad'],
-  ['ecualizador', 'Ecualizador', 'Ecualizador con la curva en vivo en iPad'],
+const IPAD_FILES = ['biblioteca', 'reproductor', 'letras', 'ecualizador'];
+const IPAD = IPAD_FILES.map((file, i) => [file, t.ipad.screens[i][0], t.ipad.screens[i][1]] as [file: string, label: string, alt: string]);
+
+const ANDROID_STYLE: Pick<Card, 'span' | 'c' | 'd' | 'icon'>[] = [
+  { span: 3, c: '#2ee6a6', icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+  { span: 3, c: '#3fa9ff', d: '100ms', icon: '<path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 17v2M17 17v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>' },
+  { span: 3, c: '#7c5cff', icon: '<rect x="2" y="5" width="13" height="10" rx="2"/><path d="M8 19h3M17 8h4v11h-4z"/>' },
+  { span: 3, c: '#ec4899', d: '100ms', icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/>' },
 ];
+const ANDROID: Card[] = ANDROID_STYLE.map((c, i) => ({ ...c, title: t.android.cards[i][0], text: t.android.cards[i][1] }));
 
-const ANDROID: Card[] = [
-  { span: 3, c: '#2ee6a6', icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', title: 'Tu carpeta Música',
-    text: 'Copias tus carpetas por cable a la carpeta <b>Music</b> del teléfono y iLegato las ordena solo, aunque sean miles de canciones.' },
-  { span: 3, c: '#3fa9ff', d: '100ms', icon: '<path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 17v2M17 17v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>', title: 'Android Auto',
-    text: 'Tus artistas y álbumes en la pantalla del auto, con el ecualizador y sus presets a un toque.' },
-  { span: 3, c: '#7c5cff', icon: '<rect x="2" y="5" width="13" height="10" rx="2"/><path d="M8 19h3M17 8h4v11h-4z"/>', title: 'AirPlay 2 y Google Cast',
-    text: 'Manda tu música a tu TV o bocinas con Google Cast o AirPlay 2, y controla la reproducción desde el control remoto de la TV.' },
-  { span: 3, c: '#ec4899', d: '100ms', icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/>', title: 'Teléfono y tableta',
-    text: 'En tabletas, dos paneles como en el iPad: artistas a la izquierda y su música a la derecha. Requiere Android 15 o posterior.' },
-];
+const STATS_N = [7, 10, 33, 0];
+const STATS: [number, string][] = STATS_N.map((n, i) => [n, t.stats[i]]);
 
-const STATS: [number, string][] = [[7, 'formatos de audio'], [10, 'bandas de ecualizador'], [33, 'presets incluidos'], [0, 'suscripciones, anuncios y rastreo']];
-
-const link = 'style="color:var(--blue)"';
-const FAQ: [string, string][] = [
-  ['¿Cómo paso mi música en iPhone o iPad?', '<p>Conecta tu iPhone o iPad a la Mac con el cable, ábrelo en el Finder, ve a la pestaña <b>Archivos</b> y arrastra tus carpetas sobre iLegato. También puedes usar la app Archivos con iCloud Drive, AirDrop o una memoria USB-C.</p><p>iLegato lee las etiquetas y organiza todo por artista, álbum y disco.</p>'],
-  ['¿Hay versión para Android?', `<p>Sí, ya está en <a href="https://play.google.com/store/apps/details?id=com.ierwinx.ilegato" target="_blank" rel="noopener" ${link}>Google Play</a>. iLegato para Android tiene el mismo diseño y las mismas funciones: formatos sin pérdida, ecualizador, letras, editor de etiquetas, temas, Android Auto, AirPlay 2 y Google Cast. Funciona en teléfonos y tabletas con Android 15 o posterior.</p>`],
-  ['¿Cómo paso mi música en Android?', '<p>Conecta tu teléfono a la computadora con el cable y elige <b>Transferencia de archivos</b>. En Windows ábrelo en el Explorador; en Mac usa una app de transferencia MTP. Copia tus carpetas dentro de la carpeta <b>Music</b> (Música) del teléfono.</p><p>La primera vez, iLegato te pide acceso a esa carpeta; después la revisa sola cada vez que abres la app.</p>'],
-  ['¿Qué formatos reproduce?', '<p>FLAC, ALAC, AIFF, WAV, CAF, AAC y MP3. Los archivos de 24 bits o de 88.2 kHz en adelante se marcan como Hi-Res.</p>'],
-  ['¿Necesito internet o una cuenta?', '<p>No. Tu música está en tu dispositivo y iLegato no tiene cuentas ni suscripciones. Solo usas la red si quieres enviar la música a una TV o bocina.</p>'],
-  ['¿Cómo uso Siri?', '<p>Di el nombre de la app al final: <i>"Oye Siri, pon Bad Omens en iLegato"</i>. También funciona "en Legato". Puedes pedir artistas, álbumes, canciones, géneros o "pon música".</p>'],
-  ['¿Funciona con CarPlay y Android Auto?', '<p>Sí. Al conectar tu teléfono, iLegato aparece en la pantalla del auto con tus artistas y álbumes, el ecualizador y la cola de reproducción.</p>'],
-  ['¿Qué datos recolecta?', `<p>iLegato no tiene cuentas, servidores propios ni publicidad, y no te rastrea. Lo único que sale de tu dispositivo es el diagnóstico técnico y anónimo que el componente de Google Cast envía a Google para mejorar Cast y, en Android, el respaldo de ajustes que hace tu cuenta de Google si lo tienes activado. Lee la <a href="privacy.html" ${link}>política de privacidad</a> completa.</p>`],
-];
+// Datos para el script del navegador (ecualizador y frases de Siri), ya en el idioma de la página
+const eqTexts = JSON.stringify({ presets: t.eq.presets });
+const siriTexts = JSON.stringify({ lines: t.auto.siriLines });
 
 // Pantallas del auto (img/car/*.webp)
 const RECENT: [img: string, album: string, artist: string, year: number][] = [
@@ -118,7 +92,7 @@ const line = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
 const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${d}</svg>`;
 ---
 <IlegatoShell variant="home">
-  <link slot="head" rel="preload" as="image" href="img/iphone-reproductor.webp">
+  <link slot="head" rel="preload" as="image" href={rel('img/iphone-reproductor.webp')}>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -131,19 +105,20 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="eyebrow reveal"><span class="gold">Hi-Res</span> · Sin pérdida · iPhone · Android</p>
-          <h1 class="split"><span class="sr-only">{app.name}: </span>Tu música, <span class="grad">en serio.</span></h1>
-          <p class="lead reveal" style="--d:300ms">El reproductor para la música que <b>ya es tuya</b>: tus FLAC, tus discos ripeados, tu colección de años. Suena como se grabó, en tu iPhone, tu iPad, tu Android y tu auto. Sin suscripciones, sin cuentas, sin anuncios.</p>
+          <p class="eyebrow reveal"><span class="gold">Hi-Res</span>{t.hero.eyebrowRest}</p>
+          <h1 class="split"><span class="sr-only">{app.name}: </span>{t.hero.title} <span class="grad">{t.hero.accent}</span></h1>
+          <p class="lead reveal" style="--d:300ms" set:html={t.hero.lead} />
           <StoreButtons slug="ilegato" delay="450ms" />
           <div class="chips reveal" style="--d:600ms">
             <span class="chip hi">HI-RES 24 BIT</span>{FORMATS.map((f) => <span class="chip">{f}</span>)}
           </div>
+          {t.hero.note && <p class="shots-note reveal" style="--d:700ms">{t.hero.note}</p>}
         </div>
         <div class="phones" id="phones">
           <div class="stage">
-            <div class="phone p2 float b"><img src="img/iphone-artistas.webp" alt="Lista de artistas de iLegato con índice A–Z" width="640" height="1391"></div>
-            <div class="phone p3 float c"><img src="img/iphone-ecualizador.webp" alt="Ecualizador de 10 bandas con el preset Metalcore" width="640" height="1391"></div>
-            <div class="phone p1 float"><img src="img/iphone-reproductor.webp" alt="Reproductor de iLegato con una canción FLAC Hi-Res de 24 bits" width="640" height="1391" fetchpriority="high"></div>
+            <div class="phone p2 float b"><img src={rel('img/iphone-artistas.webp')} alt={t.hero.altArtists} width="640" height="1391"></div>
+            <div class="phone p3 float c"><img src={rel('img/iphone-ecualizador.webp')} alt={t.hero.altEq} width="640" height="1391"></div>
+            <div class="phone p1 float"><img src={rel('img/iphone-reproductor.webp')} alt={t.hero.altPlayer} width="640" height="1391" fetchpriority="high"></div>
           </div>
         </div>
       </div>
@@ -153,9 +128,9 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
     <section class="section" id="porque" data-glow="#7c5cff">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow reveal">Por qué iLegato</p>
-          <h2 class="split">Hecho para quien <span class="grad">sí tiene su música.</span></h2>
-          <p class="lead reveal">Las apps de streaming te rentan un catálogo. iLegato hace lo contrario: toma la colección que ya es tuya y la trata con el cuidado que merece.</p>
+          <p class="eyebrow reveal">{t.why.eyebrow}</p>
+          <h2 class="split">{t.why.title} <span class="grad">{t.why.accent}</span></h2>
+          <p class="lead reveal">{t.why.lead}</p>
         </div>
         <div class="bento">
           {WHY.map((c) => (
@@ -174,20 +149,20 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
     <section class="section" id="comparativa" data-glow="#3fa9ff" style="padding-top:0">
       <div class="wrap">
         <div class="section-head center">
-          <p class="eyebrow reveal">Lado a lado</p>
-          <h2 class="split">La diferencia <span class="grad">se escucha.</span></h2>
+          <p class="eyebrow reveal">{t.compare.eyebrow}</p>
+          <h2 class="split">{t.compare.title} <span class="grad">{t.compare.accent}</span></h2>
         </div>
         <div class="compare" id="compare">
           <table>
-            <thead><tr><th scope="col"></th><th scope="col" class="us">iLegato</th><th scope="col">Apps de streaming</th><th scope="col">Reproductores básicos</th></tr></thead>
+            <thead><tr><th scope="col"></th><th scope="col" class="us">iLegato</th><th scope="col">{t.compare.heads[0]}</th><th scope="col">{t.compare.heads[1]}</th></tr></thead>
             <tbody>
-              {COMPARE.map(([label, ...cells], i) => (
-                <tr style={`--i:${i}`}><th scope="row">{label}</th>{cells.map((v, n) => <td class={n === 0 ? 'us' : undefined} set:html={mark(v)} />)}</tr>
+              {COMPARE.map((cells, i) => (
+                <tr style={`--i:${i}`}><th scope="row">{t.compare.rows[i]}</th>{cells.map((v, n) => <td class={n === 0 ? 'us' : undefined} set:html={mark(v)} />)}</tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p class="compare-note reveal">Comparación general por categoría, no contra una app en particular.</p>
+        <p class="compare-note reveal">{t.compare.note}</p>
       </div>
     </section>
 
@@ -195,14 +170,14 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
     <section class="section" id="recorrido" style="padding-top:0">
       <div class="wrap">
         <div class="section-head center">
-          <p class="eyebrow reveal">La app</p>
-          <h2 class="split">Cada pantalla, <span class="grad">un detalle.</span></h2>
+          <p class="eyebrow reveal">{t.story.eyebrow}</p>
+          <h2 class="split">{t.story.title} <span class="grad">{t.story.accent}</span></h2>
         </div>
         <div class="story">
           <div class="story-phone">
             <div class="phone">
               <div class="screens">
-                {STORY.map((s, i) => <img class={i === 0 ? 'on' : undefined} src={`img/iphone-${s.shot}.webp`} alt={s.alt} data-shot={s.shot} loading="lazy" width="640" height="1392">)}
+                {STORY.map((s, i) => <img class={i === 0 ? 'on' : undefined} src={rel(`img/iphone-${s.shot}.webp`)} alt={s.alt} data-shot={s.shot} loading="lazy" width="640" height="1392">)}
               </div>
             </div>
           </div>
@@ -212,7 +187,7 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
                 <p class="eyebrow">{s.eyebrow}</p>
                 <h3>{s.title} <span class="grad">{s.accent}</span></h3>
                 <p>{s.text}</p>
-                {s.list && <ul>{s.list.map((li) => <li>{li}</li>)}</ul>}
+                {s.list.length > 0 && <ul>{s.list.map((li) => <li>{li}</li>)}</ul>}
               </article>
             ))}
           </div>
@@ -224,17 +199,17 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
     <section class="section" id="ecualizador" data-glow="#7c5cff" style="padding-top:0">
       <div class="wrap">
         <div class="section-head center">
-          <p class="eyebrow reveal">Pruébalo aquí</p>
-          <h2 class="split">Un preset para <span class="grad">tu escena.</span></h2>
-          <p class="lead reveal">Son las curvas reales de la app. Toca un género y mira cómo cambia.</p>
+          <p class="eyebrow reveal">{t.eq.eyebrow}</p>
+          <h2 class="split">{t.eq.title} <span class="grad">{t.eq.accent}</span></h2>
+          <p class="lead reveal">{t.eq.lead}</p>
         </div>
-        <div class="eq-box reveal">
+        <div class="eq-box reveal" data-texts={eqTexts}>
           <div class="eq-top">
-            <div><p class="eyebrow">Activo</p><div class="eq-name" id="eqName">Metalcore</div></div>
+            <div><p class="eyebrow">{t.eq.active}</p><div class="eq-name" id="eqName">{t.eq.presets[0]}</div></div>
             <span class="eqbars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           </div>
           <div class="eq-graph">
-            <svg id="eqSvg" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-label="Curva del ecualizador">
+            <svg id="eqSvg" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-label={t.eq.graphAria}>
               <defs>
                 <linearGradient id="eqStroke" x1="0" x2="1"><stop offset="0" stop-color="#ec4899"/><stop offset=".4" stop-color="#7c5cff"/><stop offset="1" stop-color="#2ee6a6"/></linearGradient>
                 <linearGradient id="eqFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7c5cff" stop-opacity=".45"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></linearGradient>
@@ -259,17 +234,17 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
       <div class="wrap">
         <div class="section-head center">
           <p class="eyebrow reveal">iPad</p>
-          <h2 class="split">Dos paneles. <span class="grad">Cero límites.</span></h2>
-          <p class="lead reveal">Tus artistas a la izquierda y su música a la derecha, con el reproductor a pantalla completa en horizontal.</p>
+          <h2 class="split">{t.ipad.title} <span class="grad">{t.ipad.accent}</span></h2>
+          <p class="lead reveal">{t.ipad.lead}</p>
         </div>
         <div class="ipad-wrap">
-          <div class="ipad" id="ipadDevice" role="button" tabindex="0" aria-label="Ver la siguiente pantalla">
+          <div class="ipad" id="ipadDevice" role="button" tabindex="0" aria-label={t.ipad.deviceAria}>
             <div class="ipad-screens">
-              {IPAD.map(([file, , alt], i) => <img class={i === 0 ? 'on' : undefined} src={`img/ipad-${file}.webp`} alt={alt} loading="lazy" width="1600" height="1051">)}
+              {IPAD.map(([file, , alt], i) => <img class={i === 0 ? 'on' : undefined} src={rel(`img/ipad-${file}.webp`)} alt={alt} loading="lazy" width="1600" height="1051">)}
             </div>
           </div>
         </div>
-        <div class="ipad-dots" id="ipadDots" aria-label="Pantallas del iPad">
+        <div class="ipad-dots" id="ipadDots" aria-label={t.ipad.dotsAria}>
           {IPAD.map(([, label], i) => <button class={i === 0 ? 'on' : undefined} type="button" aria-current={i === 0 ? 'true' : undefined}><span>{label}</span><i></i></button>)}
         </div>
       </div>
@@ -280,8 +255,8 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
       <div class="wrap">
         <div class="section-head center">
           <p class="eyebrow reveal">Android</p>
-          <h2 class="split">También en <span class="grad">Android.</span></h2>
-          <p class="lead reveal">Ya disponible en Google Play. La misma app, hecha desde cero para Android: el mismo diseño, el mismo sonido y tu música, sin cuentas ni suscripciones.</p>
+          <h2 class="split">{t.android.title} <span class="grad">{t.android.accent}</span></h2>
+          <p class="lead reveal">{t.android.lead}</p>
         </div>
         <div class="bento">
           {ANDROID.map((c) => (
@@ -299,61 +274,61 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
     <section class="section" id="auto" data-glow="#2ee6a6" style="padding-top:0">
       <div class="wrap">
         <div class="section-head center">
-          <p class="eyebrow reveal">CarPlay · Android Auto · Siri</p>
-          <h2 class="split">Tu colección <span class="grad">también maneja.</span></h2>
-          <p class="lead reveal">Explora tus artistas y álbumes en la pantalla del auto con CarPlay o Android Auto, o en iPhone simplemente pídeselo a Siri.</p>
+          <p class="eyebrow reveal">{t.auto.eyebrow}</p>
+          <h2 class="split">{t.auto.title} <span class="grad">{t.auto.accent}</span></h2>
+          <p class="lead reveal">{t.auto.lead}</p>
         </div>
         <div class="duo">
           <div class="car reveal" id="car">
-            <div class="car-switch" role="tablist" aria-label="Sistema del auto">
+            <div class="car-switch" role="tablist" aria-label={t.auto.switchAria}>
               <button type="button" role="tab" aria-selected="true" data-car="carplay" class="on">CarPlay</button>
               <button type="button" role="tab" aria-selected="false" data-car="auto">Android Auto</button>
             </div>
             <div class="car-bezel">
               <!-- CarPlay: dock de Apple, pestaña Inicio con lo que suena, agregados recientemente y aleatorio -->
-              <div class="car-screen cp on" data-screen="carplay" role="img" aria-label="iLegato en CarPlay: pestaña Inicio con la canción actual, álbumes agregados recientemente y aleatorio">
+              <div class="car-screen cp on" data-screen="carplay" role="img" aria-label={t.auto.cpAria}>
                 <aside class="cp-dock">
                   <span class="cp-time">9:41</span><span class="sig" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                   <span class="cp-app" style="background:#34c759" set:html={fill(ICON.phone)} />
                   <span class="cp-app" style="background:#0a84ff" set:html={fill(ICON.maps)} />
-                  <span class="cp-app on"><img src="img/icon-512.webp" width="512" height="512" alt=""></span>
+                  <span class="cp-app on"><img src={rel('img/icon-512.webp')} width="512" height="512" alt=""></span>
                   <span class="cp-home" set:html={fill(ICON.grid)} />
                 </aside>
                 <div class="cp-main">
-                  <div class="cp-title">Inicio</div>
+                  <div class="cp-title">{t.auto.home}</div>
                   <div class="cp-list">
                     <div class="cp-now">
-                      <img src="img/car/knocked.webp" width="240" height="240" alt="">
+                      <img src={rel('img/car/knocked.webp')} width="240" height="240" alt="">
                       <div><b>Hive Mind (feat. Denzel Curry)</b><small>Knocked Loose</small></div>
                       <span class="cp-btn" set:html={fill(ICON.pause)} /><span class="cp-btn" set:html={fill('<path d="M5 6v12l8.5-6zM14 6v12l8.5-6z"/>')} />
                     </div>
-                    <p class="cp-head">Agregados recientemente</p>
-                    <ul>{RECENT.slice(0, 3).map(([img, album, artist]) => <li><img src={`img/car/${img}.webp`} alt="" class="round" width="240" height="240"><div><b>{album}</b><small>{artist}</small></div><Fragment set:html={line(ICON.chevron)} /></li>)}</ul>
-                    <ul class="cp-shuffle"><li><span class="cp-shuf" set:html={line(ICON.shuffle)} /><div><b>Aleatorio · toda tu música</b><small>4,762 canciones</small></div><Fragment set:html={line(ICON.chevron)} /></li></ul>
+                    <p class="cp-head">{t.auto.recent}</p>
+                    <ul>{RECENT.slice(0, 3).map(([img, album, artist]) => <li><img src={rel(`img/car/${img}.webp`)} alt="" class="round" width="240" height="240"><div><b>{album}</b><small>{artist}</small></div><Fragment set:html={line(ICON.chevron)} /></li>)}</ul>
+                    <ul class="cp-shuffle"><li><span class="cp-shuf" set:html={line(ICON.shuffle)} /><div><b>{t.auto.shuffle}</b><small>{t.auto.songs}</small></div><Fragment set:html={line(ICON.chevron)} /></li></ul>
                   </div>
-                  <nav class="cp-tabs"><span class="on"><Fragment set:html={fill('<path d="M12 3 2.5 11h2.5v9h5.5v-6h3v6H19v-9h2.5z"/>')} />Inicio</span><span><Fragment set:html={fill('<path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zm-6.5 9.5a1 1 0 0 1 2 0 4.5 4.5 0 0 0 9 0 1 1 0 0 1 2 0 6.5 6.5 0 0 1-5.5 6.4V21h3a1 1 0 0 1 0 2h-8a1 1 0 0 1 0-2h3v-3.1a6.5 6.5 0 0 1-5.5-6.4z"/>')} />Artistas</span><span><Fragment set:html={fill('<path d="M6 3h12v2H6zM4 6.5h16v2H4zM3 10h18a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/>')} />Álbumes</span></nav>
+                  <nav class="cp-tabs"><span class="on"><Fragment set:html={fill('<path d="M12 3 2.5 11h2.5v9h5.5v-6h3v6H19v-9h2.5z"/>')} />{t.auto.home}</span><span><Fragment set:html={fill('<path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zm-6.5 9.5a1 1 0 0 1 2 0 4.5 4.5 0 0 0 9 0 1 1 0 0 1 2 0 6.5 6.5 0 0 1-5.5 6.4V21h3a1 1 0 0 1 0 2h-8a1 1 0 0 1 0-2h3v-3.1a6.5 6.5 0 0 1-5.5-6.4z"/>')} />{t.auto.artists}</span><span><Fragment set:html={fill('<path d="M6 3h12v2H6zM4 6.5h16v2H4zM3 10h18a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/>')} />{t.auto.albums}</span></nav>
                 </div>
               </div>
               <!-- Android Auto: barra de Google, pestaña Inicio con aleatorio y agregados recientemente en cuadrícula -->
-              <div class="car-screen aa" data-screen="auto" role="img" aria-label="iLegato en Android Auto: pestaña Inicio con aleatorio, álbumes agregados recientemente y el reproductor abajo">
+              <div class="car-screen aa" data-screen="auto" role="img" aria-label={t.auto.aaAria}>
                 <aside class="aa-rail">
                   <span class="aa-time">9:41</span>
                   <span class="aa-app" style="background:#1e8e3e" set:html={fill(ICON.maps)} />
-                  <span class="aa-app on"><img src="img/icon-512.webp" width="512" height="512" alt=""></span>
+                  <span class="aa-app on"><img src={rel('img/icon-512.webp')} width="512" height="512" alt=""></span>
                   <span class="aa-app" style="background:#34a853" set:html={fill(ICON.phone)} />
                   <span class="aa-home" set:html={fill(ICON.grid)} />
                 </aside>
                 <div class="aa-main">
                   <header class="aa-bar">
-                    <img src="img/icon-512.webp" width="512" height="512" alt="">
-                    <nav><span class="on">Inicio</span><span>Artistas</span><span>Álbumes</span><span>Ecualizador</span></nav>
+                    <img src={rel('img/icon-512.webp')} width="512" height="512" alt="">
+                    <nav><span class="on">{t.auto.home}</span><span>{t.auto.artists}</span><span>{t.auto.albums}</span><span>{t.auto.equalizer}</span></nav>
                     <span class="aa-search" set:html={line('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')} />
                   </header>
-                  <div class="aa-shuffle"><span set:html={line(ICON.shuffle)} /><div><b>Aleatorio · toda tu música</b><small>4,762 canciones</small></div></div>
-                  <p class="aa-group">Agregados recientemente</p>
-                  <ul class="aa-grid">{RECENT.map(([img, album, artist, year]) => <li><img src={`img/car/${img}.webp`} alt="" width="240" height="240"><b>{album}</b><small>{artist} · {year}</small></li>)}</ul>
+                  <div class="aa-shuffle"><span set:html={line(ICON.shuffle)} /><div><b>{t.auto.shuffle}</b><small>{t.auto.songs}</small></div></div>
+                  <p class="aa-group">{t.auto.recent}</p>
+                  <ul class="aa-grid">{RECENT.map(([img, album, artist, year]) => <li><img src={rel(`img/car/${img}.webp`)} alt="" width="240" height="240"><b>{album}</b><small>{artist} · {year}</small></li>)}</ul>
                   <div class="aa-player">
-                    <img src="img/car/knocked.webp" width="240" height="240" alt="">
+                    <img src={rel('img/car/knocked.webp')} width="240" height="240" alt="">
                     <div><b>Hive Mind (feat. Denzel Curry)</b><small>Knocked Loose</small></div>
                     <span class="aa-btn" set:html={fill(ICON.pause)} />
                     <i class="aa-progress"></i>
@@ -362,11 +337,11 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
               </div>
             </div>
           </div>
-          <div class="card siri reveal" style="--c:#7c5cff; --d:120ms">
+          <div class="card siri reveal" style="--c:#7c5cff; --d:120ms" data-texts={siriTexts}>
             <div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <p class="eyebrow">Siri</p>
             <div class="siri-say" aria-live="polite"><span id="siriText"></span><span class="caret"></span></div>
-            <p>Artistas, álbumes, canciones o géneros. Funciona con el iPhone en la bolsa, con la app cerrada y en CarPlay.</p>
+            <p>{t.auto.siri}</p>
           </div>
         </div>
       </div>
@@ -383,19 +358,19 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
     <section class="section" id="preguntas" data-glow="#7c5cff" style="padding-top:0">
       <div class="wrap">
         <div class="section-head center">
-          <p class="eyebrow reveal">Preguntas</p>
-          <h2 class="split">Lo que <span class="grad">querrás saber.</span></h2>
+          <p class="eyebrow reveal">{t.faq.eyebrow}</p>
+          <h2 class="split">{t.faq.title} <span class="grad">{t.faq.accent}</span></h2>
         </div>
         <Faq items={FAQ} />
       </div>
     </section>
 
     <!-- ───────── Llamado final ───────── -->
-    <DownloadCta app={app} icon="img/icon-512.webp" data-glow="#ec4899" title="Tu música merece" accent="sonar así."
-                 sub="iLegato para iPhone, iPad, CarPlay, Android y Android Auto.">
+    <DownloadCta app={app} icon={rel('img/icon-512.webp')} data-glow="#ec4899" title={t.cta.title} accent={t.cta.accent}
+                 sub={t.cta.sub}>
       <svg slot="art" class="wavemark" viewBox="0 0 120 40" aria-hidden="true" style="margin:0 auto 24px;display:block"><path id="wavePath" d="M4 20 Q 19 4 34 20 T 64 20 T 94 20 T 116 20"/></svg>
       <StoreButtons slug="ilegato" icons={false} bare />
-      <Button href="support.html" variant="ghost">Soporte</Button>
+      <Button href="support.html" variant="ghost">{t.cta.support}</Button>
     </DownloadCta>
   </main>
 </IlegatoShell>

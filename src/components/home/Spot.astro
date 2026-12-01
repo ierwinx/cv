@@ -4,14 +4,20 @@
 // Textos en src/data/home.json; enlaces e ícono en apps.json. `panel`: pestaña de los editores (sin número ni reveal).
 import AppIcon from './AppIcon.astro';
 import { downloadUrl, getApp } from '../../lib/apps';
+import { getLang, localize, localized, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/home.json';
 
 export type SpotData = {
   slug: string; accent: string; c1: string; c2: string; platforms: string; lead: string; accentText: string;
   desc: string; features: string[]; cta: string; ctaHref?: string; soon?: string;
   stats: { count?: number; dec?: number; prefix?: string; suffix?: string; text?: string; label: string }[];
+  en?: Partial<Omit<SpotData, 'en'>>;   // traducción: solo los campos que cambian (lib/i18n.ts → localized)
 };
 interface Props { spot: SpotData; index?: number; total?: number; flip?: boolean; panel?: boolean; active?: boolean }
-const { spot, index = 0, total = 0, flip = false, panel = false, active = false } = Astro.props;
+const { index = 0, total = 0, flip = false, panel = false, active = false } = Astro.props;
+const lang = getLang(Astro.url);
+const spot = localized(Astro.props.spot, lang);   // en inglés, los campos de su bloque `en`
+const t = pick(texts, lang).spot;
 const app = getApp(spot.slug);
 const Tag = panel ? 'article' : 'section';
 const reveal = panel ? undefined : 'reveal';
@@ -43,14 +49,14 @@ const APPLE = '<path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.7-1.2-1
     </div>
     <div class:list={['spot-ctas', reveal]}>
       {spot.ctaHref
-        ? <a class="btn btn--accent magnetic" href={spot.ctaHref}>{spot.cta}</a>
+        ? <a class="btn btn--accent magnetic" href={localize(spot.ctaHref, lang)}>{spot.cta}</a>
         : store
         ? <a class="btn btn--accent magnetic" href={store} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={APPLE} />{spot.cta}</a>
         : app.release
           ? <a class="btn btn--accent magnetic" href={downloadUrl(app)} download>{spot.cta}</a>
           : <span class="btn btn--ghost btn--soon" aria-disabled="true">{spot.cta}</span>}
       {spot.soon && <span class="btn btn--ghost btn--soon" aria-disabled="true">{spot.soon}</span>}
-      <a class="btn btn--ghost magnetic" href={`/${app.slug}/`}>Conocer más →</a>
+      <a class="btn btn--ghost magnetic" href={localize(`/${app.slug}/`, lang)}>{t.learnMore}</a>
     </div>
   </div>
   <div class:list={['spot-visual', reveal]}>

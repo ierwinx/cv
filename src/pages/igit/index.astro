@@ -13,15 +13,23 @@ import { getApp } from '../../lib/apps';
 import '../../styles/pages/igit.css';
 import Grain from '../../components/ui/Grain.astro';
 import Icon from '../../components/ui/Icon.astro';
+import { getLang, localize, pick } from '../../lib/i18n';
+import { fill } from '../../scripts/core/texts';
+import texts from '../../data/i18n/igit.json';
 
 const app = getApp('igit');
-const FAQ: [string, string][] = [
-  ['¿Necesito dejar de usar git en la terminal?', '<p>No. iGit usa tu git real y tu configuración. Puedes alternar entre iGit y la línea de comandos cuando quieras: todo lo que haces en uno aparece al instante en el otro.</p>'],
-  ['¿Funciona en Terminal.app?', '<p>Sí, y con ratón. Se probó a fondo en Terminal.app de macOS; también funciona en cualquier terminal moderna con soporte de ratón SGR.</p>'],
-  ['¿Es seguro con mis credenciales?', '<p>iGit delega en git y en el Llavero de macOS. Las peticiones de contraseña llegan por un socket privado con token efímero y nunca se registran secretos.</p>'],
-  ['¿Puedo usarlo solo con teclado?', '<p>Todo funciona con ratón o con teclado, y cada control muestra su atajo. Pulsa <kbd>?</kbd> para la ayuda o <kbd>⌃P</kbd> para la paleta de comandos.</p>'],
-  ['¿Cuánto cuesta?', '<p>Es gratis para uso personal y no comercial (licencia PolyForm Noncommercial 1.0.0).</p>'],
+const lang = getLang(Astro.url);
+const t = pick(texts, lang);
+// En /en/igit/ las rutas relativas del español ya no apuntan a la carpeta de la app
+const rel = (file: string) => (lang === 'en' ? `/igit/${file}` : file);
+const support = lang === 'en' ? localize('/igit/support.html', lang) : 'support.html';
+// Teclas del teclado interactivo: la tecla y su clase; el texto de cada una va en t.keys.info (mismo orden)
+const KEYS: [key: string, cls: string][] = [
+  ['1', ''], ['2', ''], ['Space', 'wide'], ['c', ''], ['s', ''], ['u', ''], ['n', ''], ['d', ''], ['|', ''], ['/', ''], ['?', ''],
+  ['⌃P', 'mod'], ['⌃S', 'mod'], ['⌃B', 'mod'], ['⌃R', 'mod'],
 ];
+// Lo que necesita el script del navegador, ya en el idioma de la página
+const jsTexts = JSON.stringify({ thanks: t.js.thanks });
 ---
 <AppPage slug="igit" skipTo="top" htmlClass="no-js">
   <div class="progress" aria-hidden="true"></div>
@@ -32,36 +40,30 @@ const FAQ: [string, string][] = [
 
   <GlyphField app={app} />
 
-  <Nav app={app} links={[['#features', 'Funciones'], ['#speed', 'Velocidad'], ['#keys', 'Teclado'], ['#safety', 'Seguridad'], ['#faq', 'FAQ']]}>
-    <img slot="logo" src="favicon.svg" alt="" width="36" height="36">
+  <Nav app={app} links={t.nav as [string, string][]}>
+    <img slot="logo" src={rel('favicon.svg')} alt="" width="36" height="36">
   </Nav>
 
-  <main id="top">
+  <main id="top" data-texts={jsTexts}>
     <!-- ───────────── Hero ───────────── -->
     <section class="hero">
       <h1 class="reveal"><span class="sr-only">{app.name}: </span>
         <span class="scramble" data-text="GitHub Desktop,">GitHub Desktop,</span><br>
-        <em class="serif">ahora</em> <span class="gradient-text">en tu terminal.</span>
+        <em class="serif">{t.hero.accent1}</em> <span class="gradient-text">{t.hero.accent2}</span>
       </h1>
-      <p class="lead reveal">
-        iGit es un cliente de Git <strong>nativo de macOS</strong> que vive en tu terminal:
-        elige líneas, haz commit y sincroniza con el ratón <em>o</em> el teclado.
-        Escrito en Swift 6, sin dependencias y con red de seguridad en cada paso.
-      </p>
+      <p class="lead reveal" set:html={t.hero.lead} />
       <div class="cta reveal">
         <DownloadButton app={app}>
           <Icon name="download-tray" />
-          Descargar para macOS
+          {t.hero.download}
         </DownloadButton>
         <Button href="#demo" variant="ghost">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-          Verlo en acción
+          {t.hero.demo}
         </Button>
       </div>
       <ul class="meta reveal">
-        <li>macOS 15 o posterior</li>
-        <li>Apple Silicon e Intel</li>
-        <li>Gratis para uso personal</li>
+        {t.hero.meta.map((m) => <li>{m}</li>)}
       </ul>
 
       <!-- Terminal animada: recrea la pantalla real de iGit -->
@@ -79,18 +81,18 @@ const FAQ: [string, string][] = [
 
     <!-- ───────────── Funciones (bento) ───────────── -->
     <section class="section" id="features">
-      <p class="eyebrow reveal">Todo lo que amas de GitHub Desktop</p>
-      <h2 class="reveal">Sin abrir otra ventana.<br><em class="serif">Sin soltar el teclado.</em></h2>
+      <p class="eyebrow reveal">{t.features.eyebrow}</p>
+      <h2 class="reveal">{t.features.title1}<br><em class="serif">{t.features.title2}</em></h2>
 
       <div class="bento">
         <article class="card span-2 tall reveal tilt">
           <div class="card-glow"></div>
-          <span class="tag">Commits precisos</span>
-          <h3>Elige <span class="gradient-text">línea por línea</span> qué entra en tu commit</h3>
-          <p>Marca archivos completos, hunks o líneas sueltas con un clic o con <kbd>Space</kbd>. Tu commit dice exactamente lo que quieres que diga.</p>
+          <span class="tag">{t.features.lines.tag}</span>
+          <h3 set:html={t.features.lines.title} />
+          <p set:html={t.features.lines.text} />
           <div class="mini-diff" aria-hidden="true">
             <div class="ln hunk"><b></b> <span>@@ -10,7 +10,9 @@ struct Sync</span></div>
-            <div class="ln ctx"><b>10</b> <span>/// Trae lo nuevo del remoto.</span></div>
+            <div class="ln ctx"><b>10</b> <span>{t.features.lines.comment}</span></div>
             <div class="ln ctx"><b>11</b> <span>func sync() async throws {'{'}</span></div>
             <div class="ln del pick"><b>12</b> <span>−   try await fetch()</span></div>
             <div class="ln add pick"><b>12</b> <span>+   try await fetch(prune: true)</span></div>
@@ -99,84 +101,80 @@ const FAQ: [string, string][] = [
             <div class="ln ctx"><b>15</b> <span>    await refresh()</span></div>
             <div class="ln ctx"><b>16</b> <span>{'}'}</span></div>
           </div>
-          <p class="mini-caption"><span class="ok">☑</span> 3 líneas entran al commit · <span>☐</span> el <code>print</code> de depuración se queda fuera</p>
+          <p class="mini-caption" set:html={t.features.lines.caption} />
         </article>
 
         <article class="card reveal tilt">
           <div class="card-glow"></div>
           <div class="icon">🛟</div>
-          <h3>Nada destructivo sin red</h3>
-          <p>Descartar guarda un snapshot; <kbd>u</kbd> lo deshace. Rebase, reset y borrar ramas dejan respaldo.</p>
+          <h3>{t.features.safe.title}</h3>
+          <p set:html={t.features.safe.text} />
         </article>
 
         <article class="card reveal tilt">
           <div class="card-glow"></div>
           <div class="icon">🖱️</div>
-          <h3>Ratón <em>o</em> teclado</h3>
-          <p>Clic, doble clic, clic derecho y rueda. Y cada control muestra su atajo.</p>
+          <h3 set:html={t.features.mouse.title} />
+          <p>{t.features.mouse.text}</p>
         </article>
 
         <article class="card span-2 reveal tilt">
           <div class="card-glow"></div>
-          <span class="tag">GitHub integrado</span>
-          <h3>Inicia sesión, revisa PRs y su CI ✓ ✗ ↻</h3>
-          <p>Inicio de sesión con el flujo de dispositivo de GitHub, la sesión guardada en el Llavero, checkout de Pull Requests (también de forks), clonar tus repos con 🔒/🌐 y publicar un repo nuevo con un botón.</p>
+          <span class="tag">{t.features.github.tag}</span>
+          <h3>{t.features.github.title}</h3>
+          <p>{t.features.github.text}</p>
           <div class="pr-list" aria-hidden="true">
-            <div><span class="ok">✓</span> #128 Keymap configurable <i>hace 5 min</i></div>
-            <div><span class="run">↻</span> #127 Taxonomía de errores <i>hace 1 h</i></div>
-            <div><span class="bad">✗</span> #121 Galería de pantallas <i>ayer</i></div>
+            {t.features.github.prs.map(([cls, mark, title, when]) => <div><span class={cls}>{mark}</span> {title} <i>{when}</i></div>)}
           </div>
         </article>
 
         <article class="card reveal tilt">
           <div class="card-glow"></div>
           <div class="icon">⚔️</div>
-          <h3>Conflictos sin miedo</h3>
-          <p>Merge, rebase, revert y cherry-pick. Elige «mi versión» o «la suya», marca resuelto y continúa.</p>
+          <h3>{t.features.conflicts.title}</h3>
+          <p>{t.features.conflicts.text}</p>
         </article>
 
         <article class="card reveal tilt">
           <div class="card-glow"></div>
           <div class="icon">🎨</div>
-          <h3>Diffs que se leen solos</h3>
-          <p>Resaltado de sintaxis, diff dividido lado a lado y cambios por palabra dentro de cada línea.</p>
+          <h3>{t.features.diffs.title}</h3>
+          <p>{t.features.diffs.text}</p>
         </article>
 
         <article class="card span-2 reveal tilt">
           <div class="card-glow"></div>
-          <span class="tag">Errores que se arreglan solos</span>
-          <h3>Cada error trae su <span class="gradient-text">botón de arreglo</span></h3>
-          <p>¿Llave SSH rechazada? Cambia el remoto a HTTPS con <kbd>1</kbd>. ¿Push rechazado? Haz Pull con un clic. SSO, repo movido, Git LFS, firma GPG: iGit te dice la causa y la solución.</p>
+          <span class="tag">{t.features.fixes.tag}</span>
+          <h3 set:html={t.features.fixes.title} />
+          <p set:html={t.features.fixes.text} />
           <div class="fix" aria-hidden="true">
-            <div class="fix-title">No se pudo sincronizar</div>
-            <div class="fix-body">El servidor rechazó tu llave SSH.</div>
-            <div class="fix-btn primary">Cambiar el remoto a HTTPS <kbd>1</kbd></div>
-            <div class="fix-btn">Abrir llaves SSH de GitHub <kbd>2</kbd></div>
+            <div class="fix-title">{t.features.fixes.fixTitle}</div>
+            <div class="fix-body">{t.features.fixes.fixBody}</div>
+            <div class="fix-btn primary">{t.features.fixes.fix1} <kbd>1</kbd></div>
+            <div class="fix-btn">{t.features.fixes.fix2} <kbd>2</kbd></div>
           </div>
         </article>
 
         <article class="card reveal tilt">
           <div class="card-glow"></div>
           <div class="icon">🔑</div>
-          <h3>Credenciales en la interfaz</h3>
-          <p>Token, usuario o frase de paso SSH se piden <em>dentro</em> de iGit. Tu terminal nunca se ensucia.</p>
+          <h3>{t.features.creds.title}</h3>
+          <p set:html={t.features.creds.text} />
         </article>
 
         <article class="card reveal tilt">
           <div class="card-glow"></div>
           <div class="icon">⌨️</div>
-          <h3>Tus atajos, tus reglas</h3>
-          <p>Reasigna cualquier comando en <code>keymap.json</code>. <code>igit keymap</code> te muestra cómo.</p>
+          <h3>{t.features.keymap.title}</h3>
+          <p set:html={t.features.keymap.text} />
         </article>
 
         <article class="card span-2 reveal tilt">
           <div class="card-glow"></div>
-          <span class="tag">Para los que van en serio</span>
-          <h3>Todo el poder, cuando lo necesitas</h3>
+          <span class="tag">{t.features.power.tag}</span>
+          <h3>{t.features.power.title}</h3>
           <div class="chips">
-            <span>Stash</span><span>Amend</span><span>Deshacer commit</span><span>Squash</span><span>Reordenar</span>
-            <span>Tags</span><span>Worktrees</span><span>Coautores</span><span>Reset suave</span><span>Ramas desde un commit</span>
-            <span>.gitignore</span><span>Crear repo</span><span>Paleta ⌃P</span><span>Abrir en Vim</span><span>Tema claro/oscuro auto</span><span>Español e inglés</span>
+            {t.features.power.chips.map((c) => <span>{c}</span>)}
           </div>
         </article>
 
@@ -189,30 +187,30 @@ const FAQ: [string, string][] = [
 
     <!-- ───────────── Velocidad ───────────── -->
     <section class="section speed" id="speed">
-      <p class="eyebrow reveal">Rápido por diseño</p>
-      <h2 class="reveal">Tan rápido que <em class="serif">no lo vas a notar.</em></h2>
-      <p class="lead center reveal">Cada número tiene presupuesto y prueba. iGit dibuja solo lo que cambia y, en reposo, no consume nada.</p>
+      <p class="eyebrow reveal">{t.speed.eyebrow}</p>
+      <h2 class="reveal">{t.speed.title1} <em class="serif">{t.speed.title2}</em></h2>
+      <p class="lead center reveal">{t.speed.lead}</p>
 
       <div class="stats">
         <div class="stat reveal">
           <div class="ring" style="--p: .8"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg>
             <div class="num"><span data-count="16">0</span><small>ms</small></div></div>
-          <p>Primer frame en pantalla<br><i>presupuesto: 20 ms</i></p>
+          <p set:html={t.speed.stats[0]} />
         </div>
         <div class="stat reveal">
           <div class="ring" style="--p: 1"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg>
             <div class="num"><span data-count="0">0</span><small>%</small></div></div>
-          <p>CPU en reposo<br><i>sin bucles de espera</i></p>
+          <p set:html={t.speed.stats[1]} />
         </div>
         <div class="stat reveal">
           <div class="ring" style="--p: .55"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg>
             <div class="num"><span data-count="11">0</span><small>MB</small></div></div>
-          <p>De memoria<br><i>un solo binario nativo</i></p>
+          <p set:html={t.speed.stats[2]} />
         </div>
       </div>
 
       <div class="race reveal">
-        <h3>Lanzar git, una llamada</h3>
+        <h3>{t.speed.raceTitle}</h3>
         <div class="bar">
           <span class="label">Foundation.Process</span>
           <span class="track"><span class="fill slow" style="--w: 100%"></span></span>
@@ -223,61 +221,37 @@ const FAQ: [string, string][] = [
           <span class="track"><span class="fill fast" style="--w: 6%"></span></span>
           <b>~5 ms</b>
         </div>
-        <p class="note">Medido en una Mac real: iGit lanza el git de verdad (no el atajo de <code>/usr/bin/git</code>) con <code>posix_spawn</code>, 16 veces más rápido por llamada.</p>
+        <p class="note" set:html={t.speed.note} />
       </div>
     </section>
 
     <!-- ───────────── Teclado interactivo ───────────── -->
     <section class="section" id="keys">
-      <p class="eyebrow reveal">Hecho para tus dedos</p>
-      <h2 class="reveal">Pruébalo: <em class="serif">pulsa una tecla.</em></h2>
-      <p class="lead center reveal">Usa tu teclado o haz clic en las teclas para ver lo que hace cada una en iGit.</p>
+      <p class="eyebrow reveal">{t.keys.eyebrow}</p>
+      <h2 class="reveal">{t.keys.title1} <em class="serif">{t.keys.title2}</em></h2>
+      <p class="lead center reveal">{t.keys.lead}</p>
       <div class="keyboard reveal">
         <div class="keys">
-          <button class="key" data-key="1" data-info="Ir a la pestaña Cambios">1</button>
-          <button class="key" data-key="2" data-info="Ir al Historial">2</button>
-          <button class="key wide" data-key="Space" data-info="Incluir o excluir del commit (archivo, línea o hunk)">Space</button>
-          <button class="key" data-key="c" data-info="Escribir el mensaje del commit">c</button>
-          <button class="key" data-key="s" data-info="Sincronizar: Fetch → Pull → Push → Publicar">s</button>
-          <button class="key" data-key="u" data-info="Deshacer el último descarte o commit">u</button>
-          <button class="key" data-key="n" data-info="Nueva rama">n</button>
-          <button class="key" data-key="d" data-info="Descartar cambios (con copia recuperable)">d</button>
-          <button class="key" data-key="|" data-info="Diff dividido, lado a lado">|</button>
-          <button class="key" data-key="/" data-info="Filtrar archivos">/</button>
-          <button class="key" data-key="?" data-info="Ayuda con todos los atajos">?</button>
-          <button class="key mod" data-key="⌃P" data-info="Paleta de comandos: todas las acciones">⌃P</button>
-          <button class="key mod" data-key="⌃S" data-info="Hacer commit">⌃S</button>
-          <button class="key mod" data-key="⌃B" data-info="Cambiar de rama y ver Pull Requests">⌃B</button>
-          <button class="key mod" data-key="⌃R" data-info="Cambiar de repositorio">⌃R</button>
+          {KEYS.map(([key, cls], i) => <button class={`key${cls ? ` ${cls}` : ''}`} data-key={key} data-info={t.keys.info[i]}>{key}</button>)}
         </div>
         <div class="key-output" aria-live="polite">
-          <span class="key-chip" id="keyChip">⌃P</span>
-          <span id="keyInfo">Paleta de comandos: todas las acciones</span>
+          <span class="key-chip" id="keyChip">{KEYS[t.keys.initial][0]}</span>
+          <span id="keyInfo">{t.keys.info[t.keys.initial]}</span>
         </div>
       </div>
     </section>
 
     <!-- ───────────── Seguridad ───────────── -->
     <section class="section" id="safety">
-      <p class="eyebrow reveal">Red de seguridad</p>
-      <h2 class="reveal">Experimenta. <em class="serif">Siempre hay vuelta atrás.</em></h2>
+      <p class="eyebrow reveal">{t.safety.eyebrow}</p>
+      <h2 class="reveal">{t.safety.title1} <em class="serif">{t.safety.title2}</em></h2>
       <div class="timeline">
-        <div class="step reveal">
-          <span class="dot">1</span>
-          <div><h3>Antes de borrar, guarda</h3><p>Descartar cambios crea un snapshot en <code>refs/igit/snapshots</code> sin tocar tu stash ni tu índice.</p></div>
-        </div>
-        <div class="step reveal">
-          <span class="dot">2</span>
-          <div><h3>Un respaldo por operación</h3><p>Rebase, reset, squash y eliminar ramas o tags dejan su copia en <code>refs/igit/backups</code>.</p></div>
-        </div>
-        <div class="step reveal">
-          <span class="dot">3</span>
-          <div><h3>Deshacer con una tecla</h3><p><kbd>u</kbd> restaura el último descarte o deshace un commit que aún no subiste.</p></div>
-        </div>
-        <div class="step reveal">
-          <span class="dot">4</span>
-          <div><h3>Sin reset duro. A propósito.</h3><p>Lo irreversible no tiene botón. Lo que sí hace iGit, se puede deshacer.</p></div>
-        </div>
+        {t.safety.steps.map(([title, text], i) => (
+          <div class="step reveal">
+            <span class="dot">{i + 1}</span>
+            <div><h3>{title}</h3><p set:html={text} /></div>
+          </div>
+        ))}
       </div>
     </section>
 
@@ -285,14 +259,11 @@ const FAQ: [string, string][] = [
     <section class="section craft">
       <div class="craft-grid">
         <div class="reveal">
-          <p class="eyebrow">Ingeniería sin atajos</p>
-          <h2>Hecho como se hacen <em class="serif">las cosas bien.</em></h2>
-          <p class="lead">Arquitectura en capas que se verifica sola, errores tipados, pruebas con git real y pruebas de extremo a extremo con el binario en una terminal de verdad.</p>
+          <p class="eyebrow">{t.craft.eyebrow}</p>
+          <h2>{t.craft.title1} <em class="serif">{t.craft.title2}</em></h2>
+          <p class="lead">{t.craft.lead}</p>
           <ul class="checks">
-            <li>Swift 6 estricto: advertencias = errores</li>
-            <li>Cero dependencias de terceros</li>
-            <li>Usa tu git, tu helper de credenciales y tus llaves SSH</li>
-            <li>La terminal siempre se restaura, incluso si algo falla</li>
+            {t.craft.checks.map((c) => <li>{c}</li>)}
           </ul>
         </div>
         <div class="code reveal tilt" aria-hidden="true">
@@ -300,36 +271,36 @@ const FAQ: [string, string][] = [
 <pre><span class="p">$</span> igit --version
 igit <b>1.0.0</b>
 <span class="p">$</span> igit doctor
-<span class="g">✔</span> git real · identidad · Llavero · ssh-agent
-<span class="g">✔</span> terminal: ratón SGR · color de <b>24</b> bits
+<span class="g">✔</span> <Fragment set:html={t.craft.doctor1} />
+<span class="g">✔</span> <Fragment set:html={t.craft.doctor2} />
 <span class="p">$</span> igit keymap
-<span class="g">✔</span> <b>0</b> errores en tu keymap.json
+<span class="g">✔</span> <Fragment set:html={t.craft.doctor3} />
 <span class="p">$</span> igit<span class="caret">▍</span></pre>
         </div>
       </div>
     </section>
 
     <!-- ───────────── Descarga ───────────── -->
-    <DownloadCta app={app} icon="favicon.svg" title="Tu próximo commit," accent="más bonito."
-                 sub="Un binario universal para Apple Silicon e Intel, con su manual y autocompletado para zsh, bash y fish."
-                 requirements={['macOS 15 o posterior', 'Apple Silicon e Intel', 'Instalador .pkg', 'Gratis']}>
+    <DownloadCta app={app} icon={rel('favicon.svg')} title={t.cta.title} accent={t.cta.accent}
+                 sub={t.cta.sub}
+                 requirements={t.cta.requirements}>
       <div slot="bg"><div class="orbit"><span></span><span></span><span></span></div></div>
       <DownloadButton app={app} size="lg">
         <Icon name="download-tray" />
-        Descargar iGit {app.version}
+        {fill(t.cta.button, { version: app.version })}
       </DownloadButton>
-      <Button href="support.html" variant="ghost" size="lg">Soporte</Button>
+      <Button href={support} variant="ghost" size="lg">{t.cta.support}</Button>
     </DownloadCta>
 
     <!-- ───────────── FAQ ───────────── -->
     <section class="section faq" id="faq">
-      <p class="eyebrow reveal">Preguntas frecuentes</p>
-      <h2 class="reveal">Lo que todos <em class="serif">preguntan.</em></h2>
-      <Faq items={FAQ} />
+      <p class="eyebrow reveal">{t.faq.eyebrow}</p>
+      <h2 class="reveal">{t.faq.title1} <em class="serif">{t.faq.title2}</em></h2>
+      <Faq items={t.faqItems as [string, string][]} />
     </section>
   </main>
 
-  <Footer app={app} giant tagline="Cliente de Git para la terminal, nativo de macOS. Hecho con Swift en México por Erwin." />
+  <Footer app={app} giant tagline={t.tagline} />
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>

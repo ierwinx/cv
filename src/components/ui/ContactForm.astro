@@ -2,7 +2,9 @@
 // Formulario de contacto de las páginas de las apps: envía al micro Backierwinx (ver lib/contact.ts).
 // Solo trae marcado y CSS; lo monta el script de la página con initContactForms() de scripts/core/contact.
 // Toma los colores de la página: currentColor para texto y bordes, --cf-accent para el foco y el botón.
+// Bilingüe: etiquetas y mensajes en el idioma de la página (data/i18n/ui.json); los del envío van en data-texts.
 import { contactAttrs, RECAPTCHA_KEY } from '../../lib/contact';
+import { getLang, uiTexts } from '../../lib/i18n';
 import './contact-form.css';
 
 interface Props {
@@ -11,16 +13,19 @@ interface Props {
   send?: string;                    // texto del botón
   captchaTheme?: 'light' | 'dark';
 }
-const { origen, placeholder = 'Cuéntame en qué te ayudo', send = 'Enviar mensaje', captchaTheme = 'dark' } = Astro.props;
+const lang = getLang(Astro.url);
+const t = uiTexts(lang).contact;
+const { origen, placeholder = t.placeholder, send = t.send, captchaTheme = 'dark' } = Astro.props;
 const attrs = contactAttrs(Astro.site, origen);
+const texts = { sending: t.sending, success: t.success, error: t.error, captcha: t.captcha, simulated: t.simulated };
 ---
-<form class="cf" data-contact {...attrs}>
+<form class="cf" data-contact {...attrs} data-texts={JSON.stringify(texts)}>
   <div class="cf-row">
-    <label class="cf-field"><span>Nombre</span><input name="nombre" autocomplete="name" required maxlength="80"></label>
-    <label class="cf-field"><span>Correo</span><input type="email" name="email" autocomplete="email" required maxlength="160"></label>
+    <label class="cf-field"><span>{t.name}</span><input name="nombre" autocomplete="name" required maxlength="80"></label>
+    <label class="cf-field"><span>{t.email}</span><input type="email" name="email" autocomplete="email" required maxlength="160"></label>
   </div>
-  <label class="cf-field"><span>Mensaje</span><textarea name="mensaje" required minlength="5" maxlength="4000" rows="5" placeholder={placeholder}></textarea></label>
-  <label class="cf-hp" aria-hidden="true">Sitio web<input name="web" tabindex="-1" autocomplete="off"></label>
+  <label class="cf-field"><span>{t.message}</span><textarea name="mensaje" required minlength="5" maxlength="4000" rows="5" placeholder={placeholder}></textarea></label>
+  <label class="cf-hp" aria-hidden="true">{t.honeypot}<input name="web" tabindex="-1" autocomplete="off"></label>
   {attrs['data-captcha'] === 'true' && <div class="g-recaptcha" data-sitekey={RECAPTCHA_KEY} data-theme={captchaTheme}></div>}
   <p class="cf-error" role="alert"></p>
   <button class="cf-send" type="submit">{send}</button>

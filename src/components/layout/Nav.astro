@@ -6,6 +6,8 @@ import '../../styles/tokens.css';
 import './nav.css';
 import DownloadButton from '../ui/DownloadButton.astro';
 import Button from '../ui/Button.astro';
+import LangSwitch from '../ui/LangSwitch.astro';
+import { getLang, uiTexts } from '../../lib/i18n';
 import type { App } from '../../lib/apps';
 
 interface Props {
@@ -15,6 +17,7 @@ interface Props {
 }
 const { app, links, home = '#top' } = Astro.props;
 const current = Astro.url.pathname.split('/').pop();
+const t = uiTexts(getLang(Astro.url)).app.nav;
 ---
 <nav class="ui-nav" data-ui-nav aria-label={app.name}>
   <div class="ui-nav-inner">
@@ -22,13 +25,14 @@ const current = Astro.url.pathname.split('/').pop();
     <ul class="ui-nav-links" id={`nav-${app.slug}`}>
       {links.map(([href, label]) => <li><a href={href} class={href === current ? 'is-active' : undefined}>{label}</a></li>)}
     </ul>
+    <LangSwitch class="ui-nav-lang" />
     <div class="ui-nav-cta">
       <slot name="cta">
         {app.release
-          ? <DownloadButton app={app} size="sm">Descargar</DownloadButton>
-          : app.install && <Button href={app.install} size="sm" external>Descargar</Button>}
+          ? <DownloadButton app={app} size="sm">{t.download}</DownloadButton>
+          : app.install && <Button href={app.install} size="sm" external>{t.download}</Button>}
       </slot>
     </div>
-    <button class="ui-nav-menu" type="button" aria-label="Menú" aria-expanded="false" aria-controls={`nav-${app.slug}`}><span></span><span></span></button>
+    <button class="ui-nav-menu" type="button" aria-label={t.menu} aria-expanded="false" aria-controls={`nav-${app.slug}`}><span></span><span></span></button>
   </div>
 </nav>

@@ -87,7 +87,7 @@ if (finePointer) initMagnetic();
 // ── Rotador del hero ──
 if (!reduceMotion) {
   const rotator = $('#rotator')!;
-  const words = ['Mac.', 'iPhone.', 'iPad.', 'Apple Watch.', 'CarPlay.', 'terminal.', 'música.', 'mascota.'];
+  const words: string[] = JSON.parse(rotator.dataset.words!);   // las palabras salen de data/i18n/home.json (en el idioma de la página)
   let w = 0;
   setInterval(() => {
     rotator.classList.add('out');

@@ -9,6 +9,8 @@ import Footer from '../layout/Footer.astro';
 import { getApp } from '../../lib/apps';
 import '../../styles/pages/superpets.css';
 import Grain from '../ui/Grain.astro';
+import { getLang, pick, uiTexts } from '../../lib/i18n';
+import texts from '../../data/i18n/superpets.json';
 
 interface Props {
   variant: 'home' | 'legal';
@@ -19,9 +21,11 @@ interface Props {
 const { variant, title, description, deleteAccountLink = false } = Astro.props;
 const app = getApp('superpets');
 const home = variant === 'home';
-const links: [string, string][] = home
-  ? [['#features', 'Funciones'], ['#tour', 'Recorrido'], ['#screenshots', 'Capturas'], ['support.html', 'Soporte'], ['privacy.html', 'Privacidad']]
-  : [['index.html', 'Inicio'], ['support.html', 'Soporte'], ['privacy.html', 'Privacidad'], ['terms.html', 'Términos']];
+const lang = getLang(Astro.url);
+const t = pick(texts, lang).shell;
+// En /en/superpets/ las rutas relativas del español ya no apuntan a la carpeta de la app
+const rel = (file: string) => (lang === 'en' ? `/superpets/${file}` : file);
+const links = (home ? t.navHome : t.navLegal) as [string, string][];
 ---
 <AppPage slug="superpets" title={title} description={description} bodyClass={home ? 'home' : undefined}>
 <div class="bg-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -30,14 +34,14 @@ const links: [string, string][] = home
 <div class="scroll-progress" aria-hidden="true"></div>
 
 <Nav app={app} links={links} home="index.html">
-    <img slot="logo" src="img/app-icon.webp" alt="" width="36" height="36">
-    {home ? <Button slot="cta" href={app.install} size="sm" external>Descargar</Button> : <Fragment slot="cta" />}
+    <img slot="logo" src={rel('img/app-icon.webp')} alt="" width="36" height="36">
+    {home ? <Button slot="cta" href={app.install} size="sm" external>{uiTexts(lang).app.nav.download}</Button> : <Fragment slot="cta" />}
 </Nav>
 
 <slot />
 
-<Footer app={app} giant={home} extra={deleteAccountLink ? [['delete-account.html', 'Eliminar cuenta']] : []}
-        tagline="La app para dueños responsables que quieren lo mejor para sus mascotas. Gestiona salud, vacunas y cuidados desde un solo lugar." />
+<Footer app={app} giant={home} extra={deleteAccountLink ? [['delete-account.html', t.deleteAccount]] : []}
+        tagline={t.tagline} />
 
 <script>import '../../scripts/pages/superpets';</script>
 </AppPage>

@@ -2,6 +2,17 @@
 // y sube a GitHub, con las teclas en pantalla. La usan /igit/ y la home (components/demos/IgitDemo.astro).
 import { reduceMotion, sleep, whileVisible } from '../core/motion';
 import { esc } from '../core/dom';
+import { fill, readTexts } from '../core/texts';
+
+// Textos de la interfaz y de los archivos de ejemplo: los pone la página en data-texts, ya en su idioma
+// (data/i18n/demos.json → igit.texts). Los comandos, atajos y el código Swift no se traducen.
+type Texts = {
+  repo: string; branch: string; pushing: string; pending1: string; pending2: string; fetched: string; tabChanges: string; tabHistory: string;
+  filter: string; filesChanged: string; summaryPh: string; desc: string; commitNone: string; commitOne: string; commitMany: string;
+  hintSummary: string; hintDiff: string; hintFiles: string; status: string;
+  kExclude: string; kDiff: string; kLine: string; kMessage: string; kCommit: string; kSync: string;
+  message: string; toastCommit: string; toastPush: string; keymapDoc: string; adrTitle: string; adrStatus: string; notesFile: string; notesLine: string;
+};
 
 const COLS = 96;
 const SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
@@ -9,7 +20,7 @@ const SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 type Line = [kind: 'hunk' | 'ctx' | 'add' | 'del', old: number | '', now: number | '', text: string];
 type File = { path: string; kind: string; cls: string; stats: string; diff: Line[] };
 
-const FILES: File[] = [
+const files = (T: Texts): File[] => [
   { path: 'Sources/iGitUI/Keymap/Keymap.swift', kind: '◼', cls: 'c-mod', stats: '+4 −1', diff: [
     ['hunk', '', '', '@@ -12,6 +12,9 @@ package struct Keymap {'],
     ['ctx', 12, 12, '    package static let standard = Keymap()'],
@@ -22,7 +33,7 @@ const FILES: File[] = [
   ] },
   { path: 'Sources/iGitCore/Rules/KeymapRules.swift', kind: '✚', cls: 'c-add', stats: '+6 −0', diff: [
     ['hunk', '', '', '@@ -0,0 +1,6 @@'],
-    ['add', '', 1, '/// Valida el keymap.json del usuario.'],
+    ['add', '', 1, T.keymapDoc],
     ['add', '', 2, 'package enum KeymapRules {'],
     ['add', '', 3, '    static func resolve(_ file: KeymapFile?) -> Resolved {'],
     ['add', '', 4, '        guard let file else { return Resolved() }'],
@@ -39,13 +50,13 @@ const FILES: File[] = [
   ] },
   { path: 'docs/decisions/ADR-0023.md', kind: '✚', cls: 'c-add', stats: '+3 −0', diff: [
     ['hunk', '', '', '@@ -0,0 +1,3 @@'],
-    ['add', '', 1, '# ADR-0023 · Keymap configurable'],
+    ['add', '', 1, T.adrTitle],
     ['add', '', 2, ''],
-    ['add', '', 3, '**Estado:** aceptada'],
+    ['add', '', 3, T.adrStatus],
   ] },
-  { path: 'Notas.md', kind: '✚', cls: 'c-new', stats: '+1 −0', diff: [
+  { path: T.notesFile, kind: '✚', cls: 'c-new', stats: '+1 −0', diff: [
     ['hunk', '', '', '@@ -0,0 +1 @@'],
-    ['add', '', 1, '- probar la galería en Terminal.app'],
+    ['add', '', 1, T.notesLine],
   ] },
 ];
 
@@ -56,11 +67,11 @@ const swift = (code: string) => esc(code)
 const middle = (s: string, n: number) => s.length <= n ? s : s.slice(0, Math.ceil((n - 1) * 0.35)) + '…' + s.slice(s.length - Math.floor((n - 1) * 0.65));
 
 type FileState = File & { included: boolean; off: Set<number> };
-const freshState = () => ({
-  files: FILES.map((f, i): FileState => ({ ...f, included: i !== 4, off: new Set() })),
+const freshState = (T: Texts) => ({
+  files: files(T).map((f, i): FileState => ({ ...f, included: i !== 4, off: new Set() })),
   sel: 0, focus: 'files' as 'files' | 'diff' | 'summary', cursor: -1,
   summary: '', typing: false, ready: false, press: false,
-  sync: { icon: '↑', title: 'Push origin', sub: '1 commit por subir' }, busy: false, spin: 0,
+  sync: { icon: '↑', title: 'Push origin', sub: T.pending1 }, busy: false, spin: 0,
   toast: '',
 });
 
@@ -70,7 +81,7 @@ function box(f: FileState) {
   return f.off.size === 0 ? '☑' : f.off.size < changes ? '◪' : '☐';
 }
 
-function html(S: ReturnType<typeof freshState>) {
+function html(S: ReturnType<typeof freshState>, T: Texts) {
   const f = S.files[S.sel];
   const included = S.files.filter((x) => x.included).length;
   const all = included === S.files.length ? '☑' : included === 0 ? '☐' : '◪';
@@ -86,28 +97,24 @@ function html(S: ReturnType<typeof freshState>) {
     const cls = ['dl', kind === 'ctx' ? '' : kind, off && kind !== 'ctx' ? 'off' : '', S.focus === 'diff' && S.cursor === i ? 'cursor' : ''].join(' ');
     return `<div class="${cls}"><span class="check">${mark}</span> <span class="n">${String(o).padStart(2)} ${String(n).padStart(2)}</span><span class="t">${sign} ${swift(text)}</span></div>`;
   }).join('') : '';
-  const btnLabel = included ? `Commit ${included} archivo${included === 1 ? '' : 's'} a main` : 'Commit a main';
-  const hints = S.focus === 'summary'
-    ? '<span><b>⌃S</b> commit · <b>Tab</b> panel · <b>Esc</b> volver</span>'
-    : S.focus === 'diff'
-      ? '<span><b>↑↓</b> mover · <b>Space</b> incluir · <b>x</b> hunk · <b>Esc</b> volver · <b>⌃P</b> comandos</span>'
-      : '<span><b>Tab</b> panel · <b>Space</b> incluir · <b>c</b> mensaje · <b>s</b> sync · <b>/</b> filtrar · <b>⌃P</b> comandos · <b>?</b> ayuda</span>';
+  const btnLabel = !included ? T.commitNone : included === 1 ? T.commitOne : fill(T.commitMany, { n: included });
+  const hints = S.focus === 'summary' ? T.hintSummary : S.focus === 'diff' ? T.hintDiff : T.hintFiles;
   const [plus, minus] = f ? f.stats.split(' ') : ['', ''];
   return `
     <div class="tb">
-      <div class="seg"><small>Repositorio actual</small>◇ iGit<span style="float:right">▾</span></div>
-      <div class="seg"><small>Rama actual</small>⎇ main<span style="float:right">▾</span></div>
-      <div class="seg ${S.busy ? 'busy' : ''}"><small>${S.busy ? 'Subiendo a origin…' : S.sync.sub}</small>${S.busy ? `<span class="spin">${SPIN[S.spin % SPIN.length]}</span> Push origin` : `${S.sync.icon} ${S.sync.title}`}</div>
+      <div class="seg"><small>${T.repo}</small>◇ iGit<span style="float:right">▾</span></div>
+      <div class="seg"><small>${T.branch}</small>⎇ main<span style="float:right">▾</span></div>
+      <div class="seg ${S.busy ? 'busy' : ''}"><small>${S.busy ? T.pushing : S.sync.sub}</small>${S.busy ? `<span class="spin">${SPIN[S.spin % SPIN.length]}</span> Push origin` : `${S.sync.icon} ${S.sync.title}`}</div>
     </div>
-    <div class="tabs"><span class="on">Cambios ${S.files.length}</span><span>Historial</span></div>
+    <div class="tabs"><span class="on">${T.tabChanges} ${S.files.length}</span><span>${T.tabHistory}</span></div>
     <div class="main">
       <div class="left">
-        <div class="row hdr">⌕ Filtrar…</div>
-        <div class="row hdr"><span class="check">${all}</span> ${S.files.length} archivos cambiados</div>
+        <div class="row hdr">${T.filter}</div>
+        <div class="row hdr"><span class="check">${all}</span> ${fill(T.filesChanged, { n: S.files.length })}</div>
         <div class="files">${rows}</div>
         <div class="commit">
-          <div class="summary ${S.typing ? 'typing' : ''}">${S.summary ? esc(middle(S.summary, 26)) + (S.typing ? '<span class="tcaret">▍</span>' : '') : '◔ Resumen (obligatorio)'}</div>
-          <div class="desc">Descripción</div>
+          <div class="summary ${S.typing ? 'typing' : ''}">${S.summary ? esc(middle(S.summary, 26)) + (S.typing ? '<span class="tcaret">▍</span>' : '') : T.summaryPh}</div>
+          <div class="desc">${T.desc}</div>
           <div class="commit-btn ${S.ready ? 'ready' : ''} ${S.press ? 'press' : ''}">${btnLabel}</div>
         </div>
       </div>
@@ -116,7 +123,7 @@ function html(S: ReturnType<typeof freshState>) {
         <div class="diff">${diff}</div>
       </div>
     </div>
-    <div class="hints">${hints}<span>main · ${S.files.length} cambios</span></div>
+    <div class="hints">${hints}<span>${fill(T.status, { n: S.files.length })}</span></div>
     <div class="ttoast ${S.toast ? 'on' : ''}">${S.toast}</div>`.replace(/>\s*\n\s*</g, '><').trim();
 }
 
@@ -125,10 +132,11 @@ export function mount(root: HTMLElement) {
   const tui = root.querySelector<HTMLElement>('[data-tui]')!;
   const keycast = root.querySelector<HTMLElement>('[data-keycast]')!;
   const visible = whileVisible(root);
-  let S = freshState();
+  const T = readTexts<Texts>(root);
+  let S = freshState(T);
 
   const fit = () => tui.style.setProperty('--fs', `${Math.max(4, Math.min(14.5, tui.clientWidth / (COLS * 0.602)))}px`);
-  const render = () => { tui.innerHTML = html(S); };
+  const render = () => { tui.innerHTML = html(S, T); };
   addEventListener('resize', fit);
   fit();
   render();
@@ -152,27 +160,27 @@ export function mount(root: HTMLElement) {
 
   (async () => {
     for (;;) {
-      S = freshState();
+      S = freshState(T);
       fit();
       render();
       await wait(1400);
       await press('↓', '', () => (S.sel = 1));
       await press('↓', '', () => (S.sel = 2));
       await press('↓', '', () => (S.sel = 3), 500);
-      await press('Space', 'excluir', () => (S.files[3].included = false), 900);
+      await press('Space', T.kExclude, () => (S.files[3].included = false), 900);
       await press('Home', '', () => (S.sel = 0), 700);
-      await press('⏎', 'al diff', () => { S.focus = 'diff'; S.cursor = 1; }, 500);
+      await press('⏎', T.kDiff, () => { S.focus = 'diff'; S.cursor = 1; }, 500);
       for (const c of [2, 3, 4, 5]) await press('↓', '', () => (S.cursor = c), 280);
-      await press('Space', 'quitar línea', () => S.files[0].off.add(5), 1000);
-      await press('c', 'mensaje', () => { S.focus = 'summary'; S.typing = true; }, 400);
-      for (const ch of 'Atajos configurables con keymap.json') {
+      await press('Space', T.kLine, () => S.files[0].off.add(5), 1000);
+      await press('c', T.kMessage, () => { S.focus = 'summary'; S.typing = true; }, 400);
+      for (const ch of T.message) {
         S.summary += ch;
         S.ready = true;
         render();
         await wait(38 + Math.random() * 40);
       }
       await wait(500);
-      await press('⌃S', 'commit', () => (S.press = true), 220);
+      await press('⌃S', T.kCommit, () => (S.press = true), 220);
       S.press = false; S.typing = false; S.focus = 'files';
       // Lo incluido se va; quedan la línea que no entró, el ADR excluido y Notas.md
       const kept = S.files.filter((x, i) => !x.included || x.off.size > 0 || i === 4);
@@ -180,16 +188,16 @@ export function mount(root: HTMLElement) {
         ? { ...x, included: true, off: new Set(), stats: '+1 −0', diff: [['hunk', '', '', '@@ -15,0 +15,1 @@'], ['add', '', 15, '        print("debug keymap")']] }
         : x);
       S.sel = 0; S.summary = ''; S.ready = false;
-      S.sync = { icon: '↑', title: 'Push origin', sub: '2 commits por subir' };
-      S.toast = '✓ Commit: «Atajos configurables con keymap.json»';
+      S.sync = { icon: '↑', title: 'Push origin', sub: T.pending2 };
+      S.toast = fill(T.toastCommit, { msg: T.message });
       render();
       await wait(2200);
       S.toast = '';
-      await press('s', 'sincronizar', () => (S.busy = true), 120);
+      await press('s', T.kSync, () => (S.busy = true), 120);
       for (let i = 0; i < 16; i++) { S.spin++; render(); await sleep(90); }
       S.busy = false;
-      S.sync = { icon: '↻', title: 'Fetch origin', sub: 'hace un momento' };
-      S.toast = '✓ Push hecho · GitHub CI ●';
+      S.sync = { icon: '↻', title: 'Fetch origin', sub: T.fetched };
+      S.toast = T.toastPush;
       render();
       await wait(2600);
       S.toast = '';

@@ -1,12 +1,15 @@
 ---
 // iSpecter: espectrograma en vivo con veredicto (scripts/home/spectrogram.ts; lo monta scripts/pages/home.ts).
 import Window from '../mockups/Window.astro';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/home.json';
+const t = pick(texts, getLang(Astro.url)).spec;
 ---
-<Window class="window--spec" title="Pista 07 — Master Hi-Res.flac">
+<Window class="window--spec" title={t.title}>
   <div class="spec-wrap">
     <canvas id="spectrogram" width="640" height="360"></canvas>
     <div class="spec-axis">{['22k', '16.5k', '11k', '5.5k', '0'].map((f) => <span>{f}</span>)}</div>
-    <div class="spec-cutoff" data-cutoff><span>corte 16.0 kHz</span></div>
+    <div class="spec-cutoff" data-cutoff><span>{t.cutoff}</span></div>
   </div>
-  <div class="spec-verdict" data-verdict><span>Analizando…</span></div>
+  <div class="spec-verdict" data-verdict data-texts={JSON.stringify({ fake: t.fake, real: t.real })}><span>{t.analyzing}</span></div>
 </Window>

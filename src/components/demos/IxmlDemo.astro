@@ -2,14 +2,18 @@
 // Demo del hero de iXML: modo dividido con árbol y código; escribe una abreviatura y la expande con ⇥.
 import AppWindow from '../mockups/AppWindow.astro';
 import './ixml.css';
+import { getLang, pick } from '../../lib/i18n';
+import texts from '../../data/i18n/demos.json';
+// Textos en el idioma de la página (data/i18n/demos.json); la animación recibe los suyos por data-texts
+const t = pick(texts, getLang(Astro.url)).ixml;
 ---
-<AppWindow class="ix-demo" label="Así se ve iXML">
+<AppWindow class="ix-demo" label={t.label}>
   <div class="titlebar">
     <span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
-    <span style="margin-left:10px">biblioteca.xml — Editado</span>
-    <span class="seg"><i>Texto</i><i>Visual</i><i class="on">Dividido</i></span>
+    <span style="margin-left:10px">{t.file} — {t.edited}</span>
+    <span class="seg"><i>{t.segs[0]}</i><i>{t.segs[1]}</i><i class="on">{t.segs[2]}</i></span>
   </div>
-  <div class="panes">
+  <div class="panes" data-texts={JSON.stringify(t.texts)}>
     <div class="tree" data-tree></div>
     <div class="code xml-code" data-code></div>
   </div>
