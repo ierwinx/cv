@@ -139,7 +139,7 @@ parametro-let.swift:2:11: error: left side of mutating operator isn't mutable: '
 
 Una regla que te ahorrará muchos problemas: **una función recibe lo que necesita por sus parámetros y entrega lo que produce con `return`**. No modifica variables de fuera.
 
-En los archivos sueltos de este módulo, Swift 6 incluso lo exige. Si intentas cambiar desde una función una variable creada en el programa principal:
+En los archivos sueltos de este módulo, el modo Swift 6 incluso lo exige (por eso los ejecutas con `-swift-version 6`). Si intentas cambiar desde una función una variable creada en el programa principal:
 
 ```swift title="global.swift" falla
 var total = 0

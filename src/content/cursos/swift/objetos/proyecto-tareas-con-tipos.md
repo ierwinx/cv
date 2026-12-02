@@ -234,7 +234,7 @@ Pendientes por prioridad:
   ⬜ 🟢 Regar las plantas
 ```
 
-Guárdalo como `tareas.swift` en `curso-swift/modulo-2` y ejecútalo con `swift tareas.swift`. Pruébalo con mala intención: letras en el menú, una tarea repetida, prioridad 9, completar cuando no hay tareas, pulsar <kbd>Intro</kbd> sin escribir nada. No debería caerse nunca.
+Guárdalo como `tareas.swift` en `curso-swift/modulo-2` y ejecútalo con `swift -swift-version 6 tareas.swift`. Pruébalo con mala intención: letras en el menú, una tarea repetida, prioridad 9, completar cuando no hay tareas, pulsar <kbd>Intro</kbd> sin escribir nada. No debería caerse nunca.
 
 ## Antes y después
 

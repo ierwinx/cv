@@ -243,7 +243,7 @@ Número de la tarea: 7
 ¡Hasta luego! Completaste 1 de 2.
 ```
 
-Guárdalo como `tareas.swift` en tu carpeta del módulo y ejecútalo con `swift tareas.swift`. Pruébalo con mala intención: letras en el menú, números negativos, completar cuando no hay tareas, pulsar <kbd>Intro</kbd> sin escribir nada. No debería caerse nunca.
+Guárdalo como `tareas.swift` en tu carpeta del módulo y ejecútalo con `swift -swift-version 6 tareas.swift`. Pruébalo con mala intención: letras en el menú, números negativos, completar cuando no hay tareas, pulsar <kbd>Intro</kbd> sin escribir nada. No debería caerse nunca.
 
 ## Repasa qué usaste
 

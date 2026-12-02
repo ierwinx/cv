@@ -15,7 +15,7 @@ let nombre = readLine() ?? ""
 print("Hola, \(nombre). Encantado.")
 ```
 
-Ejecútalo en la Terminal con `swift saludo.swift`. El programa escribe la pregunta y **se queda esperando**. Escribe tu nombre y pulsa <kbd>Intro</kbd>:
+Ejecútalo en la Terminal con `swift -swift-version 6 saludo.swift`. El programa escribe la pregunta y **se queda esperando**. Escribe tu nombre y pulsa <kbd>Intro</kbd>:
 
 <!-- entrada: Ana -->
 ```salida

@@ -20,4 +20,4 @@ En Fundamentos usaste los tipos que trae Swift: `Int`, `String`, arrays, diccion
 
 Así es como está construido todo en Swift. `String`, `Array` o `Int` son estructuras escritas con las mismas herramientas que vas a aprender, y en SwiftUI cada pantalla será un tipo tuyo.
 
-Seguirás trabajando con **archivos sueltos**, ahora en `curso-swift/modulo-2`, uno por lección, que ejecutas con `swift nombre.swift`. Todos los ejemplos están probados en modo Swift 6.
+Seguirás trabajando con **archivos sueltos**, ahora en `curso-swift/modulo-2`, uno por lección, que ejecutas con `swift -swift-version 6 nombre.swift` (o con tu atajo `swift6 nombre.swift`, si lo creaste en el módulo anterior). Todos los ejemplos están probados en modo Swift 6.
