@@ -204,7 +204,8 @@ Cursos en línea escritos en **Markdown**: una sola plantilla genera las página
 
 ```
 src/content/cursos/<curso>.md                     nombre, icono, lema, primeraLeccion, orden, `colores` (paleta) y
-                                                  `simbolos` (lo que flota en el fondo: GlyphField);
+                                                  `simbolos` (lo que flota en el fondo: GlyphField)
+                                                  e `iconos` (apple, android… de lib/icons.ts, como en el CV);
                                                   el cuerpo es el texto de la portada
 src/content/cursos/<curso>/<modulo>.md            titulo, icono, orden (= su número), resumen; el cuerpo es su presentación
 src/content/cursos/<curso>/<modulo>/<leccion>.md  titulo, resumen, minutos, orden

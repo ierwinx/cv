@@ -2,17 +2,20 @@
 // Cabecera de vidrio de un curso: menú (móvil), marca, buscador y tema claro/oscuro.
 // El buscador carga su índice (/cursos/<curso>/buscar.json) la primera vez que se usa: scripts/pages/curso.ts.
 import type { Curso } from '../../lib/cursos';
+import Icon from '../ui/Icon.astro';
 
 interface Props { curso: Curso }
 const { curso } = Astro.props;
-const { icono, nombre } = curso.entrada.data;
+const { icono, nombre, iconos } = curso.entrada.data;
+// Si el curso trae íconos de marca (apple, android…), la marca muestra el SVG en vez del emoji.
+const marca = iconos[0];
 ---
 <header class="cabecera">
   <button class="boton-icono boton-menu" type="button" aria-label="Abrir el menú de lecciones" aria-expanded="false">
     <span class="hamburguesa"></span>
   </button>
   <a class="marca" href={curso.url}>
-    <span class="marca-icono">{icono}</span>
+    <span class="marca-icono">{marca ? <Icon name={marca} class={`icono-marca icono-marca-${marca}`} /> : icono}</span>
     <span class="marca-texto">{nombre}</span>
   </a>
   <div class="caja-busqueda">

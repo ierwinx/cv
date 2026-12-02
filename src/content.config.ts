@@ -8,6 +8,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { FILLED } from './lib/icons';
 
 const BASE = './src/content/cursos';
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'color en hexadecimal: #rrggbb');
@@ -27,6 +28,9 @@ const cursos = defineCollection({
     // Lo que flota en el fondo de sus páginas (ui/GlyphField): palabras del lenguaje y emojis del curso.
     // Repetir uno lo hace salir más a menudo.
     simbolos: z.array(z.string()).min(1),
+    // Íconos de lib/icons.ts (apple, android…) que flotan junto a los símbolos, como en el CV. Se eligen al azar
+    // entre todo lo que flota: repetir uno lo hace salir más a menudo.
+    iconos: z.array(z.enum(FILLED)).default([]),
     // Paleta del curso. El vidrio, las luces del fondo y el código salen de estos colores (styles/pages/curso.css).
     colores: z.object({
       primario: hex,         // color de la marca (Python: azul)

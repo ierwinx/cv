@@ -4,6 +4,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TemaInicial from '../../components/cursos/TemaInicial.astro';
 import GlyphField from '../../components/ui/GlyphField.astro';
+import Icon from '../../components/ui/Icon.astro';
 import site from '../../data/site.json';
 import { SIMBOLOS_COLORES, conCodigo, getCursos, varsCurso } from '../../lib/cursos';
 import '../../styles/pages/curso.css';
@@ -15,6 +16,7 @@ const totalLecciones = cursos.reduce((s, c) => s + c.lecciones.length, 0);
 const totalHoras = horas(cursos.reduce((s, c) => s + c.minutos, 0));
 // En el fondo flotan los símbolos de todos los cursos juntos.
 const simbolos = cursos.flatMap((c) => c.entrada.data.simbolos);
+const iconos = cursos.flatMap((c) => c.entrada.data.iconos);
 
 // Lo que comparten todos los cursos (lo da la plantilla: CursoLayout, curso.ts y los avisos del Markdown).
 const funciones = [
@@ -34,7 +36,7 @@ const funciones = [
     <TemaInicial />
   </Fragment>
 
-  <GlyphField glyphs={simbolos} colors={SIMBOLOS_COLORES} density={0.8} />
+  <GlyphField glyphs={simbolos} icons={iconos} colors={SIMBOLOS_COLORES} density={0.8} />
 
   <header class="cabecera">
     <a class="marca" href="/cursos/">
@@ -72,11 +74,15 @@ const funciones = [
       {cursos.map((c) => {
         const d = c.entrada.data;
         const primera = c.lecciones.find((l) => l.clave === d.primeraLeccion)!;
+        // Si el curso trae íconos de marca (apple, android…), la ficha muestra el SVG en vez del emoji.
+        const marca = d.iconos[0];
         return (
           <article class="ficha-curso" style={estilo(varsCurso(c))} data-curso={c.slug} data-total={c.lecciones.length}
                    data-raiz={c.url}>
             <div class="ficha-cabeza">
-              <span class="ficha-icono" aria-hidden="true">{d.icono}</span>
+              <span class="ficha-icono" aria-hidden="true">
+                {marca ? <Icon name={marca} class={`icono-marca icono-marca-${marca}`} /> : d.icono}
+              </span>
               <div>
                 <p class="ficha-lenguaje">{d.lenguaje}</p>
                 <h3><a href={c.url}>{d.nombre}</a></h3>
