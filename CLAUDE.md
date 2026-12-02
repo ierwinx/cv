@@ -1,6 +1,6 @@
 # ierwinx.com
 
-Portafolio y landings de las apps de Erwin (iBridge, iPlist, iJson, iCSV, iXML, Super Pets, iLegato, La Baraja, iMount, iSyntonic, iRar, WolfGit, iGit,
+Portafolio y landings de las apps de Erwin (iBridge, iPlist, iJson, iCSV, iXML, Super Pets, iLegato, La Baraja, iMount, iSyntonic, iRar, WolfGit,
 iTunes, iSpecter, iConverter, LiveWallpapers), sus cursos de programación (`/cursos/`) y su CV privado. Sitio **estático** en GitHub Pages
 (dominio `ierwinx.com`, repo público `ierwinx/cv`).
 
@@ -64,7 +64,7 @@ src/scripts/core/      dom ($, $$, esc), motion (sleep, reduceMotion, finePointe
                        (onScrollProgress, initScrollProgress, initScrollVar, initNavScrolled), cursor (initCursorGlow),
                        counters (countUp, initCounters), pointer (tilt, initTilt, initMagnetic), celebrate (confetti,
                        toast), nav (initNav, initSectionSpy), contact (initContactForm, initContactForms)
-src/scripts/demos/     <app>.ts → export function mount(root)  (ibridge, ixml, igit, iconverter, livewallpapers) · itunes/: tema,
+src/scripts/demos/     <app>.ts → export function mount(root)  (ibridge, ixml, wolf, iconverter, livewallpapers) · itunes/: tema,
                        búfer de celdas, biblioteca y atajos de la TUI de iTunes (la usan /itunes/ y la home)
 src/scripts/home/      visuales de la home → mount(root) (editores, iTunes, espectrograma, iRar)
 src/scripts/pages/     el script de cada página con diseño propio (home.ts, itunes.ts, cv.ts…)
@@ -90,13 +90,13 @@ tools/                 seo.py, cv_pdf.py, check_site.py, release.sh, indexnow.py
 - **Demos:** `mount(root)` busca todo dentro de `root` (nunca en `document`) y en cada vuelta hace
   `await visible()` (`whileVisible`), así no gastan CPU fuera de pantalla; con movimiento reducido pintan un cuadro
   fijo. Si la página de la app y la home muestran lo mismo, es **una sola demo** en `components/demos` +
-  `scripts/demos` (iGit, iConverter, LiveWallpapers); lo que solo existe en la home va en `components/home` + `scripts/home`.
-- **Un script de entrada por página:** los componentes de demo de la home y los compartidos (IgitDemo,
+  `scripts/demos` (WolfGit, iConverter, LiveWallpapers); lo que solo existe en la home va en `components/home` + `scripts/home`.
+- **Un script de entrada por página:** los componentes de demo de la home y los compartidos (WolfDemo,
   IconverterDemo) solo traen marcado y CSS; los monta el script de la página (`home.ts` tiene la lista `DEMOS`).
   Así una página carga 2–4 archivos JS. `scripts/core` va junto en un solo chunk `core` (`astro.config.mjs`).
 - **Efectos comunes con opciones, nunca reimplementados:** `confetti(canvas, x, y, {colores, física…})`,
   `toast(mensaje, {className, ms})` y `countUp(el, {duration, power, format})` / `initCounters()` de `core`. Cada
-  página pasa sus parámetros para conservar su estilo (ver iGit, iCSV, Super Pets).
+  página pasa sus parámetros para conservar su estilo (ver WolfGit, iCSV, Super Pets).
 - **Canvas animados con `frameLoop(draw, {fps, visible})`** (`core/loop`): se pausa con la pestaña oculta o el canvas
   fuera de pantalla. Los fondos que se mueven despacio van a `fps: 30`; lo que avanzaba «por fotograma» se multiplica
   por `k` para mantener la velocidad. Los degradados difusos se pintan a baja resolución (¼ o menos).
@@ -146,7 +146,7 @@ tools/                 seo.py, cv_pdf.py, check_site.py, release.sh, indexnow.py
 tokens. Para una app nueva: añade su entrada en `apps.json` (con `theme`, `icon`, `title`, `description` y `home`),
 crea `src/pages/<slug>/index.astro`, sus imágenes en `public/<slug>/` y su spotlight en `home.json`.
 
-**Páginas con diseño propio** (iJson, iPlist, iCSV, iRar, iGit, iTunes, iSpecter, iConverter, Super Pets, iLegato,
+**Páginas con diseño propio** (iJson, iPlist, iCSV, iRar, WolfGit, iTunes, iSpecter, iConverter, Super Pets, iLegato,
 home y CV) no usan el sistema aurora: `AppPage` (o `BaseLayout`) + `styles/pages/<slug>.css` +
 `scripts/pages/<slug>.ts`. Si varias páginas de la misma app comparten estructura, va en un *shell*
 (`SuperpetsShell`, `IlegatoShell`).
@@ -160,6 +160,9 @@ sirve para texto). Todas las páginas son oscuras (sin tema claro) y todas las a
 **Privacidad, términos y soporte** de cada app de Mac: `src/pages/[slug]/{privacy,terms,support}.astro` con
 `LegalShell` y `data/legal.json`. Al añadir una app, agrega su entrada en `legal.json` con datos verificados en su
 repo (no inventes permisos ni funciones). Su versión en inglés va en `data/legal.en.json` (misma forma; `check_site` lo verifica).
+
+**iGit ya no existe en el sitio** (diciembre de 2026): la app es WolfGit y su versión de terminal es `wolf`. `/igit/` solo
+redirige a `/wolfgit/` (`src/pages/igit/index.astro`, en `REDIRECTS` de `seo.py`); no vuelvas a nombrar iGit en textos.
 
 ## Sitio bilingüe (es/en)
 
@@ -175,8 +178,9 @@ clave `localStorage.lang` con el botón de idioma).
   `/en/<slug>/`: usa rutas absolutas o el `rel()` de la página.
 - **Scripts:** reciben los textos ya en el idioma de la página por `data-texts` (`readTexts`/`fill` de `scripts/core/texts.ts`); nunca
   detectan el idioma en el navegador.
-- **Botón de idioma:** `<LangSwitch>` (el `Nav` común ya lo trae); no pinta nada si la página no tiene la otra versión. El aviso «View in
-  English?» y la redirección por la preferencia guardada están en `BaseLayout`.
+- **Botón de idioma:** `<LangSwitch>` (el `Nav` común ya lo trae); no pinta nada si la página no tiene la otra versión. `BaseLayout` lleva a cada
+  persona a su idioma: el que eligió con el botón (`localStorage.lang`, el mismo del CV) o, si nunca eligió, el de su navegador
+  (los buscadores no se redirigen). Solo el botón guarda la elección; ya no hay aviso «View in English?».
 - **Nombres de botones de las apps:** si la app tiene inglés, sus nombres reales en inglés; si solo está en español, en la página en inglés
   se citan como aparecen + traducción: «“Cambiar carpeta…” (Change Folder)», y su maqueta muestra la interfaz en español con la nota
   «The app's interface is currently in Spanish.». Verifícalo en el repo de la app.
@@ -282,7 +286,7 @@ eliminar cuenta de Super Pets, iConverter y `/contacto/`. El pie de cada app y s
 ## Descargas (.dmg / .pkg / .zip)
 
 **Nunca van en git.** Viven en **GitHub Releases** de `ierwinx/descargas` (`~/Desarrollo/Descargas`), un repo público con
-solo un README, con un tag por app y versión (`ibridge-v1.0`, `igit-v1.0.0`…). **Nunca en `ierwinx/cv`**: GitHub agrega a
+solo un README, con un tag por app y versión (`ibridge-v1.0`, `wolfgit-v1.2.0`…). **Nunca en `ierwinx/cv`**: GitHub agrega a
 cada release un «Source code (zip)» con el código del repo, y aquí traería el sitio (y `cv.json`). El enlace sale de
 `site.json → releases` + `apps.json → release {tag, file}`.
 

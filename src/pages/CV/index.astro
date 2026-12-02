@@ -38,7 +38,16 @@ const FIELDS: Field[] = [
             icon="/CV/img/icono.png" fonts="Inter:wght@400;500;600;700">
   <Fragment slot="head">
     <meta name="color-scheme" content="light">
-    <script is:inline>if (localStorage.getItem('theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name="color-scheme"]').content = 'dark'; }</script>
+    <script is:inline>
+      // Tema: el que la persona eligió con el botón o, si nunca eligió, el de su sistema (claro u oscuro).
+      // La clave es «cv-theme»: la vieja «theme» se guardaba sola y se borra, para que el sistema vuelva a mandar.
+      (() => {
+        let saved = null;
+        try { localStorage.removeItem('theme'); saved = localStorage.getItem('cv-theme'); } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name="color-scheme"]').content = 'dark'; }
+      })();
+    </script>
     <meta property="og:type" content="website">
     <meta property="og:title" content={ogTitle}>
     <meta property="og:description" content={ogDescription}>

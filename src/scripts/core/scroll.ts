@@ -16,10 +16,10 @@ export function onScrollProgress(fn: (p: number) => void) {
   frame();
 }
 
-/** Barra de progreso: 'scaleX' (transform) o 'width' (porcentaje).
+/** Barra de progreso: 'scaleX' / 'scaleY' (transform) o 'width' (porcentaje).
  *  Donde hay `animation-timeline: scroll()` la mueve el CSS (`.doc-scroll-progress` en document.css), sin escuchar
  *  el scroll; si no, o con movimiento reducido (algunas páginas apagan todas las animaciones), lo hace este JS. */
-export function initScrollProgress(bar: HTMLElement | null, mode: 'scaleX' | 'width' = 'scaleX') {
+export function initScrollProgress(bar: HTMLElement | null, mode: 'scaleX' | 'scaleY' | 'width' = 'scaleX') {
   if (!bar) return;
   if (!reduceMotion && CSS.supports('animation-timeline: scroll()')) {
     bar.dataset.progress = mode;
@@ -28,7 +28,7 @@ export function initScrollProgress(bar: HTMLElement | null, mode: 'scaleX' | 'wi
   }
   onScrollProgress((p) => {
     if (mode === 'width') bar.style.width = p * 100 + '%';
-    else bar.style.transform = `scaleX(${p})`;
+    else bar.style.transform = `${mode}(${p})`;
   });
 }
 

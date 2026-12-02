@@ -1,17 +1,19 @@
-// Demo de iGit: recreación de su pantalla real. Elige archivos y líneas, escribe el mensaje, hace commit
-// y sube a GitHub, con las teclas en pantalla. La usan /igit/ y la home (components/demos/IgitDemo.astro).
+// Demo de `wolf`, WolfGit en la terminal: recreación de su pantalla real. Elige archivos y líneas, escribe el mensaje,
+// hace commit y sube a GitHub, con las teclas en pantalla. La usan /wolfgit/ y la home (components/demos/WolfDemo.astro).
 import { reduceMotion, sleep, whileVisible } from '../core/motion';
 import { esc } from '../core/dom';
 import { fill, readTexts } from '../core/texts';
 
 // Textos de la interfaz y de los archivos de ejemplo: los pone la página en data-texts, ya en su idioma
-// (data/i18n/demos.json → igit.texts). Los comandos, atajos y el código Swift no se traducen.
+// (data/i18n/demos.json → wolf.texts). Los comandos, atajos y el código Swift no se traducen.
 type Texts = {
   repo: string; branch: string; pushing: string; pending1: string; pending2: string; fetched: string; tabChanges: string; tabHistory: string;
   filter: string; filesChanged: string; summaryPh: string; desc: string; commitNone: string; commitOne: string; commitMany: string;
   hintSummary: string; hintDiff: string; hintFiles: string; status: string;
   kExclude: string; kDiff: string; kLine: string; kMessage: string; kCommit: string; kSync: string;
   message: string; toastCommit: string; toastPush: string; keymapDoc: string; adrTitle: string; adrStatus: string; notesFile: string; notesLine: string;
+  /** Nombre del repo en la barra. */
+  name: string;
 };
 
 const COLS = 96;
@@ -20,35 +22,36 @@ const SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 type Line = [kind: 'hunk' | 'ctx' | 'add' | 'del', old: number | '', now: number | '', text: string];
 type File = { path: string; kind: string; cls: string; stats: string; diff: Line[] };
 
+// Archivos de ejemplo: los de WolfGit (el mapa de ramas de la 1.2.0).
 const files = (T: Texts): File[] => [
-  { path: 'Sources/iGitUI/Keymap/Keymap.swift', kind: '◼', cls: 'c-mod', stats: '+4 −1', diff: [
-    ['hunk', '', '', '@@ -12,6 +12,9 @@ package struct Keymap {'],
-    ['ctx', 12, 12, '    package static let standard = Keymap()'],
-    ['del', 13, '', '    static let bindings: [Binding] = defaults'],
-    ['add', '', 13, '    let bindings: [Binding]'],
-    ['add', '', 14, '    package init(overrides: [AppCommand: [KeyChord]]) {'],
-    ['add', '', 15, '        print("debug keymap")'],
-    ['add', '', 16, '        bindings = Self.merge(defaults, overrides)'],
-    ['ctx', 14, 17, '    }'],
+  { path: 'Sources/WolfUI/Screens/History/BranchMapView.swift', kind: '◼', cls: 'c-mod', stats: '+4 −1', diff: [
+    ['hunk', '', '', '@@ -18,6 +18,9 @@ struct BranchMapView: View {'],
+    ['ctx', 18, 18, '    let store: AppStore'],
+    ['del', 19, '', '    static let refsWidth: CGFloat = 160'],
+    ['add', '', 19, '    static let refsWidth: CGFloat = 190'],
+    ['add', '', 20, '    static let dateWidth: CGFloat = 150'],
+    ['add', '', 21, '        print("debug mapa")'],
+    ['add', '', 22, '    static let shaWidth: CGFloat = 72'],
+    ['ctx', 20, 23, '    @Environment(\\.palette) private var palette'],
   ] },
-  { path: 'Sources/iGitCore/Rules/KeymapRules.swift', kind: '✚', cls: 'c-add', stats: '+6 −0', diff: [
+  { path: 'Sources/WolfCore/Rules/BranchMapLayout.swift', kind: '✚', cls: 'c-add', stats: '+6 −0', diff: [
     ['hunk', '', '', '@@ -0,0 +1,6 @@'],
     ['add', '', 1, T.keymapDoc],
-    ['add', '', 2, 'package enum KeymapRules {'],
-    ['add', '', 3, '    static func resolve(_ file: KeymapFile?) -> Resolved {'],
-    ['add', '', 4, '        guard let file else { return Resolved() }'],
-    ['add', '', 5, '        return Resolved(parsing: file)'],
+    ['add', '', 2, 'package enum BranchMapLayout {'],
+    ['add', '', 3, '    static func layout(_ commits: [GraphCommit]) -> BranchMap {'],
+    ['add', '', 4, '        guard let head = commits.first else { return BranchMap() }'],
+    ['add', '', 5, '        return BranchMap(rows: lanes(from: head, commits))'],
     ['add', '', 6, '    }'],
   ] },
-  { path: 'Sources/iGitApp/Subcommands/CLI.swift', kind: '◼', cls: 'c-mod', stats: '+2 −1', diff: [
-    ['hunk', '', '', '@@ -28,7 +28,8 @@ enum CLI {'],
-    ['ctx', 28, 28, '        case "doctor":'],
-    ['del', 29, '', '            return await doctor()'],
-    ['add', '', 29, '            return await doctor(environment)'],
-    ['add', '', 30, '        case "keymap": return keymap()'],
-    ['ctx', 30, 31, '        default:'],
+  { path: 'Sources/WolfEngine/Parsers/GraphLogParser.swift', kind: '◼', cls: 'c-mod', stats: '+2 −1', diff: [
+    ['hunk', '', '', '@@ -12,7 +12,8 @@ enum GraphLogParser {'],
+    ['ctx', 12, 12, '        if item == "HEAD" {'],
+    ['del', 13, '', '            refs.append(head())'],
+    ['add', '', 13, '            refs.append(CommitRef(name: "HEAD", kind: .detachedHead))'],
+    ['add', '', 14, '        } else if item.hasPrefix("tag: ") {'],
+    ['ctx', 14, 15, '        }'],
   ] },
-  { path: 'docs/decisions/ADR-0023.md', kind: '✚', cls: 'c-add', stats: '+3 −0', diff: [
+  { path: 'docs/decisions/ADR-0047.md', kind: '✚', cls: 'c-add', stats: '+3 −0', diff: [
     ['hunk', '', '', '@@ -0,0 +1,3 @@'],
     ['add', '', 1, T.adrTitle],
     ['add', '', 2, ''],
@@ -102,7 +105,7 @@ function html(S: ReturnType<typeof freshState>, T: Texts) {
   const [plus, minus] = f ? f.stats.split(' ') : ['', ''];
   return `
     <div class="tb">
-      <div class="seg"><small>${T.repo}</small>◇ iGit<span style="float:right">▾</span></div>
+      <div class="seg"><small>${T.repo}</small>◇ ${esc(T.name)}<span style="float:right">▾</span></div>
       <div class="seg"><small>${T.branch}</small>⎇ main<span style="float:right">▾</span></div>
       <div class="seg ${S.busy ? 'busy' : ''}"><small>${S.busy ? T.pushing : S.sync.sub}</small>${S.busy ? `<span class="spin">${SPIN[S.spin % SPIN.length]}</span> Push origin` : `${S.sync.icon} ${S.sync.title}`}</div>
     </div>
@@ -184,8 +187,8 @@ export function mount(root: HTMLElement) {
       S.press = false; S.typing = false; S.focus = 'files';
       // Lo incluido se va; quedan la línea que no entró, el ADR excluido y Notas.md
       const kept = S.files.filter((x, i) => !x.included || x.off.size > 0 || i === 4);
-      S.files = kept.map((x) => x.path.endsWith('Keymap.swift')
-        ? { ...x, included: true, off: new Set(), stats: '+1 −0', diff: [['hunk', '', '', '@@ -15,0 +15,1 @@'], ['add', '', 15, '        print("debug keymap")']] }
+      S.files = kept.map((x) => x.path.endsWith('Keymap.swift') || x.path.endsWith('BranchMapView.swift')
+        ? { ...x, included: true, off: new Set(), stats: '+1 −0', diff: [['hunk', '', '', '@@ -15,0 +15,1 @@'], ['add', '', 15, '        print("debug mapa")']] }
         : x);
       S.sel = 0; S.summary = ''; S.ready = false;
       S.sync = { icon: '↑', title: 'Push origin', sub: T.pending2 };

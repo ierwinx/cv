@@ -1037,26 +1037,50 @@ a.project-card {
 }
 
 /* Scroll to top */
+/* Volver arriba: el mismo liquid glass de las tarjetas (tokens --lg-*), con un tinte del acento para que se distinga.
+   El backdrop-filter va en el propio botón: no tiene vidrios adentro que necesiten ver el fondo. */
 .scroll-top {
   position: fixed;
   bottom: 30px;
   right: 30px;
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: var(--accent);
   border: none;
-  color: white;
+  color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+  isolation: isolate;
+  background:
+    linear-gradient(160deg, var(--lg-shine), transparent 50%),
+    color-mix(in srgb, var(--accent) 14%, var(--lg-fill));
+  -webkit-backdrop-filter: blur(14px) saturate(200%);
+  backdrop-filter: blur(14px) saturate(200%);
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge),
+    inset 0 -1px 0 var(--lg-edge-2),
+    0 8px 24px color-mix(in srgb, var(--accent) 22%, transparent);
   opacity: 0;
   transform: translateY(20px);
   pointer-events: none;
   transition: all var(--transition);
   z-index: 99;
+}
+
+/* Borde de luz, como en las tarjetas */
+.scroll-top::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(145deg, var(--lg-edge), var(--lg-edge-2) 40%, transparent 60%, var(--lg-edge-2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .scroll-top.visible {
@@ -1067,8 +1091,16 @@ a.project-card {
 
 .scroll-top:hover {
   transform: translateY(-3px);
-  box-shadow: 0 6px 24px rgba(102, 126, 234, 0.4);
+  background:
+    linear-gradient(160deg, var(--lg-shine), transparent 50%),
+    color-mix(in srgb, var(--accent) 24%, var(--lg-fill));
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge),
+    inset 0 -1px 0 var(--lg-edge-2),
+    0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent);
 }
+
+.scroll-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .scroll-top svg {
   width: 22px;

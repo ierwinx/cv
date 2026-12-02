@@ -1,112 +1,155 @@
-/* WolfGit: lo exclusivo de su página. Capturas reales de la app (ya traen su propio marco de ventana de macOS),
-   la mini-diff del bento y el selector de temas, que funciona sin JS con radios y :checked. */
+/* WolfGit: lo exclusivo de su página (src/pages/wolfgit/index.astro). La página es un historial de Git: una rama baja por
+   la izquierda (.wg-rail) y cada banda es un commit (.wg-node) que se enciende al verse. Lo demás son escenarios que se
+   mueven solos: temas con onda, recorrido con ventana fija, visores con barras de historia, mapa que se dibuja, terminal
+   y cintas de funciones. El comportamiento está en scripts/pages/wolfgit.ts; sin JS todo se ve en su primer cuadro. */
+:root { --wg-orange: #ffb366; --wg-violet: #c49bff; --wg-ease: cubic-bezier(.6, 0, .2, 1) }
 
-/* Capturas: sombra y resplandor con los colores del tema; la ventana del hero se endereza al hacer scroll. */
-.wg-stage { perspective: 1600px; margin-top: 70px }
-.wg-shot { margin: 0; border-radius: 12px; box-shadow: 0 50px 120px -40px rgba(0, 0, 0, .9), 0 0 0 1px var(--line),
-  0 0 110px -30px color-mix(in srgb, var(--a1) 45%, transparent) }
-.wg-shot img { display: block; width: 100%; height: auto; border-radius: 12px }
-.wg-hero { max-width: 1040px; margin: 0 auto; transform: rotateX(14deg) scale(.96); transform-style: preserve-3d; transition: transform .2s ease-out }
-.wg-wide { max-width: 1040px; margin: 48px auto 0 }
-@media (prefers-reduced-motion: reduce) { .wg-hero { transform: none } }
+.wg-wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(5vw, 18px) 0 max(5vw, 30px) }
+.wg-center { text-align: center }
+.wg-center .wg-lead { margin-left: auto; margin-right: auto }
+.wg h1, .wg h2 { margin: 0; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance }
+.wg h1 { font-size: clamp(42px, 6.6vw, 88px); font-weight: 900 }
+.wg h2 { font-size: clamp(32px, 4.4vw, 54px); font-weight: 800 }
+.wg-grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent }
+.wg-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--c, var(--a1)) }
+.wg-kicker img { width: 40px; height: 40px; border-radius: 10px }
+.wg-lead { font-size: clamp(17px, 1.5vw, 19px); line-height: 1.6; color: var(--muted); max-width: 62ch; margin: 18px 0 0 }
+.wg-lead code { font-family: var(--mono); color: var(--text); background: var(--surface); padding: 1px 7px; border-radius: 6px }
 
-/* Widget: los tres tamaños sobre fondo transparente, sin marco propio. */
-.wg-widgets { max-width: 1040px; margin: 48px auto 0 }
-.wg-widgets img { display: block; width: 100%; height: auto; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .45)) }
+/* La rama que baja y los commits que se encienden */
+.wg-rail { position: fixed; left: max(2vw, 8px); top: 0; bottom: 0; width: 3px; background: var(--line); z-index: 1; pointer-events: none }
+.wg-rail i { position: absolute; inset: 0 0 auto; height: 100%; transform: scaleY(0); transform-origin: top;
+  background: linear-gradient(var(--a1), var(--a2) 55%, var(--wg-orange) 75%, var(--a4)) }
+.wg-band { position: relative; padding: clamp(70px, 9vw, 130px) 0 }
+/* Punto de 22 px centrado sobre la rama de 3 px: left = rama + 1.5 − 11 */
+.wg-node { position: absolute; left: calc(max(2vw, 8px) - 9.5px); top: clamp(128px, 9vw + 52px, 188px); width: 22px; height: 22px; border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--text) 18%, transparent); background: var(--bg); transition: border-color .4s, box-shadow .4s; z-index: 2 }
+.wg-band.on .wg-node { border-color: var(--c, var(--a1)); box-shadow: 0 0 0 7px color-mix(in srgb, var(--c, var(--a1)) 22%, transparent) }
 
-/* Tres puntos clave bajo una captura, o en columna al lado de ella. */
-.wg-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 1040px; margin: 28px auto 0; padding: 0; list-style: none }
-.wg-points li { padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 15px }
-.wg-points b { display: block; color: var(--text); margin-bottom: 4px }
-.wg-points--stack { grid-template-columns: 1fr; margin: 0 }
-.wg-duo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 48px); margin-top: 48px }
+/* Ventana de la app: las capturas ya traen su marco de macOS; aquí, la sombra y el resplandor del tema */
+.wg-mac { position: relative; aspect-ratio: 1372 / 883; border-radius: 14px;
+  filter: drop-shadow(0 40px 60px rgba(0, 0, 0, .55)) drop-shadow(0 0 70px color-mix(in srgb, var(--c, var(--a1)) 22%, transparent)) }
+.wg-mac img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
+.wg-shot { display: block; width: 100%; height: auto; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .55)) }
 
-/* Mini-diff del bento: casillas por línea, la tachada se queda fuera del commit. */
-.wg-mini { margin-top: 18px; padding: 10px 0; border-radius: 14px; border: 1px solid var(--line); background: rgba(var(--panel-rgb), .7); font: 500 13px var(--mono); overflow-x: auto }
-.wg-mini div { display: flex; gap: 12px; padding: 3px 14px; white-space: pre }
-.wg-mini b { width: 22px; flex: none; text-align: right; color: var(--muted); font-weight: 500 }
-.wg-mini .add { color: var(--a2); background: color-mix(in srgb, var(--a2) 12%, transparent) }
-.wg-mini .add::before { content: "☑"; color: var(--a1) }
-.wg-mini .off::before { content: "☐"; color: var(--muted) }
-.wg-mini .off { opacity: .6 }
-.wg-mini .ctx::before { content: " "; width: 1ch }
+/* Portada: el Hero común (título que se descifra, como antes) con la captura cuyos temas se relevan con la onda que sale
+   del lobito (abajo a la izquierda, como en la app). La IA va destacada: es lo que la distingue. */
+.wg-ai { display: inline-block; margin-right: 6px; padding: 2px 12px; border-radius: 999px; font-size: .82em; font-weight: 700; color: var(--text);
+  background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--grad) border-box; border: 1.5px solid transparent;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--a2) 35%, transparent) }
+.hero .meta span:first-child { color: var(--text); font-weight: 600 }
+.hero .meta span:first-child::before { content: "✦ "; color: var(--a2) }
+.wg-cta-note { color: var(--muted); font-size: 14px }
+/* Deja libre la rama de la izquierda (.wg-rail en max(2vw, 8px)) con aire a los dos lados, sobre todo en iPad */
+.wg-hero-shot { width: min(100%, 100vw - 2 * (max(2vw, 8px) + 36px)); margin: 56px auto 0 }
+.wg-theme-now { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 26px 0 0; color: var(--muted); font-size: 15px }
+.wg-theme-now img { width: 44px; height: 44px; border-radius: 11px }
+.wg-theme-now b { color: var(--text); font-size: 17px }
+.wg-themes .wg-layer { clip-path: circle(0% at 12% 80%); transition: clip-path 1.1s var(--wg-ease) }
+.wg-themes .wg-layer.in { clip-path: circle(150% at 12% 80%) }
 
-.wg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px }
-.wg-chips span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--text) }
+/* Recorrido: la ventana se queda fija y los pasos pasan */
+/* Sale del .wg-wrap de 1240 px y usa el ancho de la pantalla (hasta 1800 px): la captura crece con el dispositivo, pero
+   nunca más alta que la ventana del navegador (100svh menos la nav y un respiro), para que se vea completa mientras pasan
+   los pasos. La columna de texto se queda angosta. */
+.wg-story { --w: min(100vw - max(8vw, 60px), 1800px); display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 380px);
+  gap: clamp(32px, 4vw, 64px); width: var(--w); margin: 44px 0 0 calc(50% - var(--w) / 2) }
+.wg-sticky { position: sticky; top: 96px; align-self: start }
+.wg-sticky .wg-mac { width: min(100%, (100svh - 140px) * 1372 / 883); margin-inline: auto }
+.wg-steps { margin: 0; padding: 0; list-style: none }
+.wg-step { min-height: 68vh; display: flex; flex-direction: column; justify-content: center; opacity: .28; transition: opacity .5s }
+.wg-step.cur { opacity: 1 }
+.wg-step h3 { margin: 0 0 10px; font-size: clamp(24px, 2.4vw, 30px); line-height: 1.15 }
+.wg-step p { margin: 0; color: var(--muted); max-width: 44ch }
+.wg-stack img { opacity: 0; transform: scale(1.015); transition: opacity .6s, transform .8s }
+.wg-stack img.cur { opacity: 1; transform: none }
 
-/* Los selectores (temas y vistas) son <fieldset> con su <legend> oculta: el lector de pantalla anuncia el nombre del
-   grupo con cada opción. Sin el marco ni el ancho mínimo que el navegador le pone a un fieldset. */
-fieldset.wg-switch, fieldset.wg-themes { border: 0; padding: 0; min-inline-size: 0 }
-fieldset.wg-switch { margin: 0 }
+/* Visores: avanzan solos; las barras de historia muestran cuánto falta y también responden al clic */
+.wg-viewer { margin-top: 40px; --c: var(--a4) }
+.wg-stories { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 22px }
+.wg-stories button { all: unset; cursor: pointer; display: grid; gap: 9px; font-size: 14px; font-weight: 600; color: var(--muted); transition: color .3s }
+.wg-stories button:focus-visible { outline: 2px solid var(--a1); outline-offset: 4px; border-radius: 4px }
+.wg-stories button.cur { color: var(--text) }
+.wg-stories i { display: block; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--text) 14%, transparent); overflow: hidden }
+.wg-stories i::after { content: ""; display: block; height: 100%; width: 100%; transform: scaleX(var(--f, 0)); transform-origin: left; background: var(--c, var(--a4)) }
+.wg-captions { position: relative; min-height: 3.4em; margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); max-width: 72ch }
+.wg-captions li { position: absolute; inset: 0 auto auto 0; opacity: 0; transition: opacity .4s }
+.wg-captions li.cur { position: relative; opacity: 1 }
 
-/* Temas: los radios van antes de las pestañas y de las capturas para que :checked ~ los alcance. */
-.wg-themes { max-width: 1040px; margin: 48px auto 0 }
-.wg-theme-input { position: absolute; opacity: 0; pointer-events: none }
-.wg-theme-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; text-align: left }
-.wg-theme-tab { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; transition: border-color .2s, background .2s, transform .2s }
-.wg-theme-tab:hover { border-color: var(--line-2); transform: translateY(-2px) }
-.wg-theme-tab img { width: 48px; height: 48px; flex: none }
-.wg-theme-tab b { display: block; color: var(--text); font-size: 15px }
-.wg-theme-tab small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35 }
-.wg-theme-shot { display: none }
-#wg-theme-classic:checked ~ .wg-theme-shots .wg-shot-classic,
-#wg-theme-snow:checked ~ .wg-theme-shots .wg-shot-snow,
-#wg-theme-copper:checked ~ .wg-theme-shots .wg-shot-copper,
-#wg-theme-midnight:checked ~ .wg-theme-shots .wg-shot-midnight { display: block; animation: wolfgit-fade .35s ease-out }
-#wg-theme-classic:checked ~ .wg-theme-tabs .wg-tab-classic,
-#wg-theme-snow:checked ~ .wg-theme-tabs .wg-tab-snow,
-#wg-theme-copper:checked ~ .wg-theme-tabs .wg-tab-copper,
-#wg-theme-midnight:checked ~ .wg-theme-tabs .wg-tab-midnight { border-color: color-mix(in srgb, var(--a1) 70%, transparent); background: color-mix(in srgb, var(--a1) 14%, transparent) }
-#wg-theme-classic:focus-visible ~ .wg-theme-tabs .wg-tab-classic,
-#wg-theme-snow:focus-visible ~ .wg-theme-tabs .wg-tab-snow,
-#wg-theme-copper:focus-visible ~ .wg-theme-tabs .wg-tab-copper,
-#wg-theme-midnight:focus-visible ~ .wg-theme-tabs .wg-tab-midnight { outline: 2px solid var(--a1); outline-offset: 3px }
-@keyframes wolfgit-fade { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
-@media (prefers-reduced-motion: reduce) { .wg-theme-shot { animation: none !important } }
+/* Mapa de ramas: el dibujo se traza solo al verse */
+.wg-split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 56px; align-items: center }
+.wg-graph { width: 100%; max-width: 520px; height: auto; margin-top: 30px }
+.wg-graph .l0 { --lc: var(--a1) } .wg-graph .l1 { --lc: var(--a2) } .wg-graph .l2 { --lc: var(--wg-orange) }
+.wg-graph path { fill: none; stroke: var(--lc); stroke-width: 4; stroke-linecap: round; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); transition: stroke-dashoffset 1.6s ease }
+.wg-graph circle { fill: var(--lc); opacity: 0; transition: opacity .4s var(--d, 0s) }
+.wg-graph circle.merge { fill: var(--bg); stroke: var(--a1); stroke-width: 4 }
+.wg-graph text { fill: var(--lc); font: 700 13px var(--font-sans); opacity: 0; transition: opacity .5s 1.4s }
+.wg-graph.drawn path { stroke-dashoffset: 0 }
+.wg-graph.drawn circle, .wg-graph.drawn text { opacity: 1 }
+.wg-map-shots { position: relative; padding-bottom: 70px }
+.wg-menu { position: absolute; right: -2%; bottom: 0; width: min(46%, 360px); margin: 0 }
+.wg-menu img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 24px 50px rgba(0, 0, 0, .6) }
+.wg-menu figcaption { margin-top: 10px; font-size: 13px; color: var(--muted) }
+
+/* Terminal: la demo animada de `wolf` (components/demos/WolfDemo.astro) */
+.wg-term-copy { max-width: 760px }
+.wg-term { --dim: var(--muted); --blue: var(--a1); --mint: var(--a2); --ease: var(--wg-ease); margin-top: 40px; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 82%, black); box-shadow: 0 40px 90px rgba(0, 0, 0, .6) }
+.wg-term-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); font: 13px var(--mono); color: var(--muted) }
+.wg-term-bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57 }
+.wg-term-bar i:nth-child(2) { background: #febc2e }
+.wg-term-bar i:nth-child(3) { background: #28c840 }
+.wg-term-bar span { margin: 0 auto; transform: translateX(-30px) }
+.wg-term-screen { position: relative; padding: 10px 12px 14px }
+.wg-term .keycast { position: absolute; right: 18px; bottom: 54px; display: flex; gap: 8px; pointer-events: none }
+.wg-term .keycast span { font: 600 14px var(--mono); color: var(--text); padding: 6px 11px; border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); animation: wolfgit-key .25s var(--wg-ease) }
+.wg-term .keycast span em { font-style: normal; color: var(--muted); font-family: var(--font-sans); font-size: 13px; margin-left: 6px }
+@keyframes wolfgit-key { from { transform: translateY(8px); opacity: 0 } }
+
+/* Red de seguridad: tres tiempos en bucle */
+.wg-safe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 40px 0 0; padding: 0; list-style: none }
+.wg-beat { border-top: 3px solid color-mix(in srgb, var(--text) 12%, transparent); padding-top: 18px; transition: border-color .4s }
+.wg-beat.cur { border-color: var(--a2) }
+.wg-ico { display: block; height: 46px; font: 600 32px/1 var(--mono); color: color-mix(in srgb, var(--a2) 45%, var(--muted)); transition: color .4s }
+.wg-beat.cur .wg-ico { color: var(--a2) }
+.wg-beat b { display: block; font-size: 20px; margin-bottom: 6px }
+.wg-beat p { margin: 0; color: var(--muted) }
+
+/* Y todo lo demás: dos cintas que corren en sentidos opuestos */
+.wg-belt { overflow: hidden; margin-top: 18px; mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent) }
+.wg-wrap + .wg-belt { margin-top: 40px }
+.wg-run { display: flex; gap: 12px; width: max-content; margin: 0; padding: 0; list-style: none; animation: wolfgit-run 52s linear infinite }
+.wg-belt.rev .wg-run { animation-direction: reverse; animation-duration: 60s }
+.wg-belt:hover .wg-run { animation-play-state: paused }
+.wg-run li { display: flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); white-space: nowrap; font-weight: 600 }
+.wg-run li i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c) }
+@keyframes wolfgit-run { to { transform: translateX(-50%) } }
+
+/* Temas: los cuatro íconos a la vista al mismo tiempo */
+.wg-orbit { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(18px, 4vw, 56px); margin: 44px 0 0; padding: 0; list-style: none }
+.wg-orbit li { display: grid; justify-items: center; gap: 4px }
+.wg-orbit img { width: clamp(84px, 11vw, 140px); height: auto; border-radius: 28%; box-shadow: 0 20px 40px rgba(0, 0, 0, .5); margin-bottom: 10px }
+.wg-orbit small { color: var(--muted); font-size: 13px; max-width: 18ch }
+
 
 @media (max-width: 900px) {
-  .wg-points { grid-template-columns: 1fr }
-  .wg-duo { grid-template-columns: 1fr }
-  .wg-theme-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .wg-story, .wg-split { grid-template-columns: minmax(0, 1fr) }
+  .wg-story { width: auto; margin-left: 0 }
+  .wg-sticky { position: relative; top: 0 }
+  .wg-sticky .wg-mac { width: 100% }
+  .wg-step { min-height: 0; padding: 18px 0; opacity: 1 }
+  .wg-stories { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .wg-safe { grid-template-columns: minmax(0, 1fr) }
+  .wg-menu { position: relative; right: auto; width: 100%; margin-top: 18px }
+  .wg-map-shots { padding-bottom: 0 }
+  .wg-term .keycast span em { display: none }
 }
-@media (max-width: 520px) {
-  .wg-theme-tab small { display: none }
-  .wg-theme-tab img { width: 36px; height: 36px }
+@media (prefers-reduced-motion: reduce) {
+  .wg-run { animation: none }
+  .wg-run { flex-wrap: wrap; width: auto; justify-content: center; padding: 0 18px }
+  .wg-run li[aria-hidden] { display: none }
+  .wg-belt { mask: none }
+  .wg-graph path { stroke-dashoffset: 0 } .wg-graph circle, .wg-graph text { opacity: 1 }
 }
-
-/* Comparaciones: una fila por tipo de archivo, captura y texto (alternando lados). */
-.wg-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 56px); max-width: 1180px; margin: 72px auto 0; text-align: left }
-.wg-row--flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) }
-.wg-row--flip > :first-child { order: 2 }
-.wg-row-text h3 { margin: 6px 0 12px; font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; color: var(--text) }
-.wg-row-text p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.6 }
-.wg-row-text b { color: var(--text) }
-.wg-kicker { font: 600 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--a1) !important }
-.wg-list { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 15px }
-.wg-list li { position: relative }
-
-/* Selector de vistas sin JS (igual que el de temas): los radios van antes de las pestañas y las capturas. */
-.wg-switch-input { position: absolute; opacity: 0; pointer-events: none }
-.wg-switch-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface) }
-.wg-switch-tab { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; transition: background .2s, color .2s }
-.wg-switch-tab:hover { color: var(--text) }
-.wg-switch-shots > .wg-shot { display: none }
-.wg-switch-input:nth-of-type(1):checked ~ .wg-switch-shots > :nth-child(1),
-.wg-switch-input:nth-of-type(2):checked ~ .wg-switch-shots > :nth-child(2) { display: block; animation: wolfgit-fade .35s ease-out }
-.wg-switch-input:nth-of-type(1):checked ~ .wg-switch-tabs > :nth-child(1),
-.wg-switch-input:nth-of-type(2):checked ~ .wg-switch-tabs > :nth-child(2) { background: color-mix(in srgb, var(--a1) 22%, transparent); color: var(--text) }
-.wg-switch-input:nth-of-type(1):focus-visible ~ .wg-switch-tabs > :nth-child(1),
-.wg-switch-input:nth-of-type(2):focus-visible ~ .wg-switch-tabs > :nth-child(2) { outline: 2px solid var(--a1); outline-offset: 2px }
-@media (prefers-reduced-motion: reduce) { .wg-switch-shots > .wg-shot { animation: none !important } }
-
-@media (max-width: 900px) {
-  .wg-row, .wg-row--flip { grid-template-columns: 1fr; margin-top: 56px }
-  .wg-row--flip > :first-child { order: 0 }
-}
-
-/* Tabla comparativa: en vez del ámbar, WolfGit en el celeste del tema y el diff de git en gris */
-.compare td.us.m { color: var(--a3); }
-.compare td.m:not(.us) { color: var(--muted); }
-
-/* Aviso bajo la captura del hero (solo en inglés): las capturas muestran la app en español */
-.wg-note { margin: 14px auto 0; max-width: 640px; text-align: center; color: var(--muted); font-size: 13px }

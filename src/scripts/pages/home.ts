@@ -9,7 +9,7 @@ import { initReveal } from '../core/reveal';
 import { initNavScrolled, initScrollProgress } from '../core/scroll';
 import { initSectionSpy } from '../core/nav';
 import { initCursorGlow } from '../core/cursor';
-import { mount as igit } from '../demos/igit';
+import { mount as wolf } from '../demos/wolf';
 import { mount as iconverter } from '../demos/iconverter';
 import { mount as livewallpapers } from '../demos/livewallpapers';
 import { mount as irar } from '../home/irar';
@@ -24,7 +24,7 @@ const root = document.documentElement;
 
 // ── Demos: cada visual de la home con su mount(root) ──
 const DEMOS: [selector: string, mount: (root: HTMLElement) => void][] = [
-  ['[data-irar]', irar], ['[data-tui]', (tui) => igit(tui.parentElement!)], ['[data-itunes]', itunes],
+  ['[data-irar]', irar], ['[data-tui]', (tui) => wolf(tui.parentElement!)], ['[data-itunes]', itunes],
   ['.window--spec', spectrogram], ['[data-iconverter]', iconverter], ['[data-lw]', livewallpapers], ['.window--plist', plist],
   ['.window--json', json], ['.window--csv', csv], ['.window--xml', xml],
 ];

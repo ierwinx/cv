@@ -11,6 +11,8 @@ export default defineConfig({
   site: SITE,
   output: 'static',
   trailingSlash: 'ignore',
+  // Con --host, deja abrir el sitio desde otros equipos de la red por su nombre Bonjour (iMac-de-Erwin.local).
+  server: { allowedHosts: ['.local'] },
   build: {
     // Mantiene las URLs actuales: pages/ibridge/index.astro → /ibridge/index.html,
     // pages/superpets/privacy.astro → /superpets/privacy.html

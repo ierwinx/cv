@@ -4,8 +4,9 @@
 // No trae estilos de diseño: cada familia de páginas los aporta (AppLayout, o los de la propia página).
 // El SEO (canonical, Open Graph, JSON-LD, hreflang) lo agrega tools/seo.py después del build.
 // Idioma: sale de la URL (/en/… = inglés, lib/i18n.ts). Si la página existe en los dos idiomas, <html> lleva
-// data-alt-lang/data-alt-href y dos scripts en línea: uno en el <head> lleva al idioma que la persona ya eligió
-// (localStorage.lang, la misma clave del CV) y otro guarda la elección y muestra el aviso de idioma.
+// data-alt-lang/data-alt-href y dos scripts en línea: uno en el <head> lleva al idioma de la persona y otro guarda
+// su elección al usar el botón de idioma. El idioma de la persona es el que eligió (localStorage.lang, la misma clave
+// del CV) o, si nunca eligió, el de su navegador. Así todo el sitio y el CV se ven en un solo idioma hasta que lo cambie.
 import '../styles/document.css';
 import '../components/ui/lang.css';
 import { alternate, getLang, uiTexts } from '../lib/i18n';
@@ -35,12 +36,21 @@ const t = uiTexts(getLang(Astro.url));
 <meta charset="utf-8">
 {alt && <script is:inline>
   (() => {
-    // Quien ya eligió el otro idioma (botón de idioma o el CV) va directo a esa versión. Sin elección no se
-    // redirige: Google no guarda localStorage y siempre ve la página que pidió.
+    // Idioma de la persona: el que eligió con el botón (aquí o en el CV) o, si nunca eligió, el de su navegador
+    // (español si su primer idioma es español; si no, inglés). Si no es el de esta página, va a la otra versión.
+    // Los buscadores no se redirigen: siempre ven la página que pidieron.
     const d = document.documentElement.dataset;
-    let saved = null;
-    try { saved = localStorage.getItem('lang'); } catch {}
-    if (saved === d.altLang) location.replace(d.altHref + location.search + location.hash);
+    const want = () => {
+      let saved = null;
+      try { saved = localStorage.getItem('lang'); } catch {}
+      if (saved === 'es' || saved === 'en') return saved;
+      if (/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return null;
+      return /^es\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'es' : 'en';
+    };
+    const go = () => { if (want() === d.altLang) location.replace(d.altHref + location.search + location.hash); };
+    go();
+    // Al volver con «Atrás» el navegador puede mostrar la página guardada: se revisa otra vez por si cambió el idioma.
+    addEventListener('pageshow', (e) => { if (e.persisted) go(); });
   })();
 </script>}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -101,33 +111,16 @@ const t = uiTexts(getLang(Astro.url));
     document.addEventListener('mouseout', hover(false));
   })();
 </script>
-{alt && <>
-<!-- Aviso de idioma: en el idioma al que lleva, para quien tiene el navegador en el otro idioma y aún no eligió.
-     Va después del script que pausa las animaciones fuera de pantalla, para que no congele su entrada. -->
-<div class="ui-lang-hint" id="lang-hint" lang={alt.lang} role="region" aria-label={t.lang.switchLabel} hidden>
-  <span>{t.lang.hint}</span>
-  <a href={alt.href} hreflang={alt.lang} data-lang-to={alt.lang}>{t.lang.hintAction}</a>
-  <button type="button" aria-label={t.lang.close} data-lang-close>×</button>
-</div>
-<script is:inline>
+{alt && <script is:inline>
   (() => {
-    const html = document.documentElement;
+    // El botón de idioma guarda la elección (la respeta todo el sitio y el CV) y conserva la consulta (?app=…).
     const save = (l) => { try { localStorage.setItem('lang', l); } catch {} };
-    // El botón y el aviso conservan la consulta (?app=…) al cambiar de idioma.
     if (location.search) document.querySelectorAll('a[data-lang-to]').forEach((a) => { a.href += location.search; });
     document.addEventListener('click', (e) => {
       const to = e.target.closest?.('[data-lang-to]');
       if (to) save(to.dataset.langTo);
     });
-    let saved = null;
-    try { saved = localStorage.getItem('lang'); } catch {}
-    const spanish = (navigator.language || '').toLowerCase().startsWith('es');
-    const hint = document.getElementById('lang-hint');
-    if (saved || !hint || spanish === (html.lang === 'es')) return;
-    hint.hidden = false;
-    hint.querySelector('[data-lang-close]').addEventListener('click', () => { save(html.lang); hint.hidden = true; });
   })();
-</script>
-</>}
+</script>}
 </body>
 </html>

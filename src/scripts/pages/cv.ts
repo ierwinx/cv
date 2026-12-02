@@ -16,19 +16,33 @@ const years = now - cv.careerStart;
 let lang: Lang = detectLang();
 let t: Texts = cv.web[lang];
 
+// El mismo criterio que el resto del sitio (BaseLayout): el idioma que la persona eligió (localStorage.lang) o, si
+// nunca eligió, el de su navegador. Solo el botón guarda la elección, y entonces la respeta todo el sitio.
 function detectLang(): Lang {
-  const saved = localStorage.getItem('lang');
+  let saved: string | null = null;
+  try { saved = localStorage.getItem('lang'); } catch {}
   if (saved === 'en' || saved === 'es') return saved;
-  return (navigator.language || '').startsWith('es') ? 'es' : 'en';
+  return /^es\b/i.test(navigator.languages?.[0] || navigator.language || '') ? 'es' : 'en';
 }
 
-function setLang(next: Lang) {
+function setLang(next: Lang, save = false) {
   lang = next;
   t = cv.web[lang];
-  localStorage.setItem('lang', lang);
+  if (save) { try { localStorage.setItem('lang', lang); } catch {} }
   document.documentElement.lang = lang;
   applyTranslations();
   renderDynamic();
+  localizeLinks();
+}
+
+// Los enlaces al portafolio (/, /wolfgit/…) van a la versión del idioma del CV. /cursos/ y el propio CV no se traducen.
+function localizeLinks() {
+  $$<HTMLAnchorElement>('a[href^="/"]').forEach((a) => {
+    const href = a.getAttribute('href')!;
+    const base = href.replace(/^\/en(?=\/)/, '');
+    if (/^\/(CV|cursos)\b/i.test(base)) return;
+    a.setAttribute('href', lang === 'en' ? `/en${base}` : base);
+  });
 }
 
 const lookup = (path: string) => path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], t);
@@ -127,14 +141,30 @@ const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const updateThemeIcon = () => { $('#themeIcon')!.innerHTML = isDark() ? SUN : MOON; };
 
-function toggleTheme() {
-  const dark = !isDark();
+function applyTheme(dark: boolean) {
   if (dark) document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
-  localStorage.setItem('theme', dark ? 'dark' : 'light');
   // El navegador pinta sus controles (inputs, scroll, autocompletado) con el tema elegido.
   $<HTMLMetaElement>('meta[name="color-scheme"]')!.content = dark ? 'dark' : 'light';
   updateThemeIcon();
+}
+
+// El botón guarda la elección; desde ahí manda ella y no el sistema.
+function toggleTheme() {
+  const dark = !isDark();
+  try { localStorage.setItem('cv-theme', dark ? 'dark' : 'light'); } catch {}
+  applyTheme(dark);
+}
+
+// Sin elección guardada, el CV sigue al sistema también si cambia con la página abierta (p. ej. el modo automático
+// de macOS al anochecer). El tema inicial lo pone el script en línea del <head> de /CV/.
+function followSystemTheme() {
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  scheme.addEventListener('change', (e) => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('cv-theme'); } catch {}
+    if (!saved) applyTheme(e.matches);
+  });
 }
 
 // ── Formulario de contacto ──
@@ -200,10 +230,13 @@ function typeEffect() {
 }
 
 updateThemeIcon();
+followSystemTheme();
 setLang(lang);
+// Al volver con «Atrás» desde otra página donde cambió el idioma, el CV se pone al día.
+addEventListener('pageshow', (e) => { if (e.persisted && detectLang() !== lang) setLang(detectLang()); });
 initForm();
 initScrollAnimations();
-$('#langBtn')!.addEventListener('click', () => setLang(lang === 'en' ? 'es' : 'en'));
+$('#langBtn')!.addEventListener('click', () => setLang(lang === 'en' ? 'es' : 'en', true));
 $('#themeBtn')!.addEventListener('click', toggleTheme);
 initScrollTop();
 initGlyphs();

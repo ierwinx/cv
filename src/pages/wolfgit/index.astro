@@ -1,20 +1,18 @@
 ---
-// WolfGit: cliente de Git nativo para Mac (hermano de iGit). Familia aurora; lo propio son las capturas reales de la
-// app, los selectores sin JS (temas y vistas de cada comparación) y las filas de funciones (styles/pages/wolfgit.css).
+// WolfGit (1.2.0): familia aurora (nav, ambiente, aviso de descarga, FAQ, descarga y pie comunes) con un diseño propio
+// en medio: la página es un historial de Git. Una rama baja por la izquierda y cada sección es un commit que se enciende.
+// Nada pide un clic: los temas se relevan solos, el recorrido deja la ventana fija mientras pasan los pasos, los visores
+// avanzan solos con barras de historia y la terminal es la demo animada de `wolf`. Estilos en styles/pages/wolfgit.css,
+// comportamiento en scripts/pages/wolfgit.ts.
 import AppLayout from '../../layouts/AppLayout.astro';
 import Footer from '../../components/layout/Footer.astro';
 import DownloadButton from '../../components/ui/DownloadButton.astro';
-import Button from '../../components/ui/Button.astro';
 import Icon from '../../components/ui/Icon.astro';
 import Hero from '../../components/sections/Hero.astro';
 import Section from '../../components/sections/Section.astro';
-import Bento from '../../components/sections/Bento.astro';
-import BentoCard from '../../components/sections/BentoCard.astro';
-import Steps from '../../components/sections/Steps.astro';
-import Principles from '../../components/sections/Principles.astro';
-import CompareTable from '../../components/sections/CompareTable.astro';
 import Faq from '../../components/sections/Faq.astro';
 import DownloadCta from '../../components/sections/DownloadCta.astro';
+import WolfDemo from '../../components/demos/WolfDemo.astro';
 import { getApp } from '../../lib/apps';
 import '../../styles/pages/wolfgit.css';
 import { getLang, pick } from '../../lib/i18n';
@@ -22,248 +20,186 @@ import { fill } from '../../scripts/core/texts';
 import texts from '../../data/i18n/wolfgit.json';
 
 const app = getApp('wolfgit');
-const IMG = '/wolfgit/img/';
-// Cada captura tiene dos tamaños: 2080 px y 1200 px (el móvil y las pantallas 1x bajan la chica).
-const srcset = (img: string) => `${IMG}${img}-1200.webp 1200w, ${IMG}${img}.webp 2080w`;
-// Ancho en pantalla: las filas (captura + texto) llegan a ~708 px; las anchas (hero, historial, temas) a 1040 px.
-const ROW = '(max-width: 900px) calc(100vw - 36px), min(708px, 60vw)';
-const WIDE = '(max-width: 1100px) calc(100vw - 36px), 1040px';
-// Los cuatro pelajes del husky: cada tema cambia colores, lobito e icono de la app (el id es el de las imágenes; nombre y nota van en t.themes).
-const THEME_IDS = ['classic', 'snow', 'copper', 'midnight'];
-// Imágenes de las vistas con selector (el texto de cada pestaña y su alt van en t.images / t.markdown, en el mismo orden).
-const IMAGE_VIEWS: [id: string, img: string][] = [['slider', 'imagenes-deslizador'], ['onion', 'imagenes-cebolla']];
-const MARKDOWN_VIEWS: [id: string, img: string][] = [['blocks', 'markdown-classic'], ['diagrams', 'diagramas-classic']];
-// Imágenes de lo que se ve al revisar antes de subir (el texto va en t.review.items, en el mismo orden).
-const REVIEW_IMGS = ['secretos-classic', 'blame-classic', 'conflictos-classic', 'buscar-classic'];
 const lang = getLang(Astro.url);
 const t = pick(texts, lang);
-// Íconos de las tarjetas de funciones, en el orden de t.features.cards
-const CARD_ICONS = [
-  '<path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 16 2 2 4-4"/>',
-  '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
-  '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',
-  '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
-  '<path d="M8 4v16M16 4v16"/><path d="M4 8h4M16 16h4"/>',
-  '<path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 6-12 3-12 9"/>',
-  '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
-  '<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 17l2.5-2.5"/>',
-  '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
-  '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
-];
+const IMG = '/wolfgit/img/';
+// Capturas: ancho y alto reales de la grande; todas tienen además una de 1200 px (móvil y pantallas 1x).
+const SIZES: Record<string, [number, number]> = {
+  'cambios-classic': [1372, 883], 'cambios-snow': [1372, 883], 'cambios-copper': [1372, 883], 'cambios-midnight': [1372, 883],
+  'secretos-classic': [2080, 1300], 'historial-classic': [2000, 1340], 'mapa-ramas': [1372, 883], 'conflictos-classic': [1372, 883],
+  'audio-classic': [2080, 1300], 'imagenes-deslizador': [2080, 1300], 'markdown-classic': [1372, 883], 'diagramas-classic': [1372, 883],
+  'pdf-classic': [2080, 1300], 'imagenes-cebolla': [2080, 1300],
+};
+const shot = (name: string, sizes: string) => {
+  const [w, h] = SIZES[name];
+  return { src: `${IMG}${name}.webp`, srcset: `${IMG}${name}-1200.webp 1200w, ${IMG}${name}.webp ${w}w`, sizes, width: w, height: h };
+};
+const WIDE = '(max-width: 1100px) calc(100vw - 36px), 1180px';
+const STAGE = '(max-width: 900px) calc(100vw - 36px), 720px';
+// Recorrido: la ventana ocupa casi todo el ancho (ver .wg-story en wolfgit.css).
+const STORY_SIZES = '(max-width: 900px) calc(100vw - 36px), min(72vw, 1400px)';
+// Los cuatro pelajes (id de las imágenes; nombre en t.themes.list, mismo orden).
+const THEMES = ['classic', 'snow', 'copper', 'midnight'];
+// Recorrido y visores: imagen de cada paso, en el orden de sus textos.
+const STORY = ['cambios-classic', 'secretos-classic', 'historial-classic', 'mapa-ramas', 'conflictos-classic'];
+const VIEWS = ['audio-classic', 'imagenes-deslizador', 'markdown-classic', 'pdf-classic', 'imagenes-cebolla'];
+// Colores de las cintas de funciones (carriles del mapa de ramas), en ciclo.
+const BELT = ['var(--a1)', 'var(--a2)', 'var(--wg-orange)', 'var(--wg-violet)', 'var(--a4)'];
+const jsTexts = JSON.stringify({ themes: t.themes.list.map((x) => x[0]) });
 ---
-<AppLayout slug="wolfgit" stars
-  nav={t.nav as [string, string][]} toast={t.toast}>
+<AppLayout slug="wolfgit" stars progress={false} nav={t.nav as [string, string][]} toast={t.toast}>
+  <div class="wg-rail" aria-hidden="true"><i></i></div>
 
-  <Hero name={app.name} icon={app.home!.logo} iconAlt={t.hero.iconAlt}
-        title={t.hero.title} accent={t.hero.accent} scramble
-        meta={t.hero.meta}>
-    <Fragment slot="lead" set:html={t.hero.lead} />
-    <Fragment slot="cta">
-      <DownloadButton app={app}><Icon name="apple" /> {t.hero.download}</DownloadButton>
-      <Button href="#comparar" variant="ghost">{t.hero.see} <Icon name="arrow-down" /></Button>
-    </Fragment>
-    <div class="wg-stage reveal">
-      <figure class="wg-shot wg-hero" data-scroll-tilt>
-        <img src={`${IMG}cambios-classic.webp`} srcset={srcset('cambios-classic')} sizes={WIDE} alt={t.hero.shotAlt} width="2080" height="1300">
-      </figure>
-      {t.shotsNote && <p class="wg-note">{t.shotsNote}</p>}
-    </div>
-  </Hero>
+  <main id="contenido" class="wg" data-texts={jsTexts}>
+    <Hero name={app.name} icon={app.home!.logo} iconAlt={t.hero.iconAlt} title={t.hero.title} accent={t.hero.accent} scramble
+          meta={t.hero.meta}>
+      <Fragment slot="lead"><span class="wg-ai">{t.hero.ai}</span> <span set:html={t.hero.lead} /></Fragment>
+      <Fragment slot="cta">
+        <DownloadButton app={app}><Icon name="apple" /> {t.hero.download}</DownloadButton>
+        <small class="wg-cta-note">{fill(t.hero.version, { version: app.version, size: app.size! })}</small>
+      </Fragment>
+      <div class="wg-mac wg-themes wg-hero-shot reveal" data-wg-themes>
+        {THEMES.map((id, i) => (
+          <img class:list={['wg-layer', { in: i === 0 }]} {...shot(`cambios-${id}`, WIDE)}
+               alt={fill(t.hero.shotAlt, { version: app.version, name: t.themes.list[i][0] })}
+               loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined}>
+        ))}
+      </div>
+      <p class="wg-theme-now" aria-live="polite">
+        <img data-wg-theme-icon src={`${IMG}icono-classic.webp`} alt="" width="44" height="44">
+        <span>{t.hero.theme} <b data-wg-theme-name>{t.themes.list[0][0]}</b> · {t.hero.auto}</span>
+      </p>
+    </Hero>
 
-
-  <main id="contenido">
-    <Section id="comparar" flush center eyebrow={t.compare.eyebrow} title={t.compare.title} accent={t.compare.accent}
-             sub={t.compare.sub}>
-      <CompareTable columns={t.compare.columns} rows={t.compare.rows as [string, string, string][]} />
-
-      <div class="wg-row reveal">
-        <fieldset class="wg-switch">
-          <legend class="sr-only">{t.images.legend}</legend>
-          {IMAGE_VIEWS.map(([id], i) => <input type="radio" name="wg-img" id={`wg-img-${id}`} class="wg-switch-input" checked={i === 0}>)}
-          <div class="wg-switch-tabs">
-            {IMAGE_VIEWS.map(([id], i) => <label for={`wg-img-${id}`} class="wg-switch-tab">{t.images.views[i][0]}</label>)}
+    <section class="wg-band" id="recorrido" style="--c: var(--a2)">
+      <span class="wg-node" aria-hidden="true"></span>
+      <div class="wg-wrap">
+        <p class="wg-kicker">{t.story.kicker}</p>
+        <h2>{t.story.title} <span class="wg-grad">{t.story.accent}</span></h2>
+        <div class="wg-story">
+          <div class="wg-sticky">
+            <div class="wg-mac wg-stack" data-wg-story-shots>
+              {STORY.map((name, i) => <img class:list={{ cur: i === 0 }} {...shot(name, STORY_SIZES)} alt={t.story.steps[i][2]} loading="lazy">)}
+            </div>
           </div>
-          <div class="wg-switch-shots">
-            {IMAGE_VIEWS.map(([, img], i) => <figure class="wg-shot"><img src={`${IMG}${img}.webp`} srcset={srcset(img)} sizes={ROW} alt={t.images.views[i][1]} width="2080" height="1300" loading="lazy"></figure>)}
-          </div>
-        </fieldset>
-        <div class="wg-row-text">
-          <p class="wg-kicker">{t.images.kicker}</p>
-          <h3>{t.images.title}</h3>
-          <p set:html={t.images.text} />
-          <ul class="wg-list">
-            {t.images.list.map((x) => <li set:html={x} />)}
-          </ul>
+          <ol class="wg-steps" data-wg-steps>
+            {t.story.steps.map(([title, text], i) => (
+              <li class:list={['wg-step', { cur: i === 0 }]}><h3>{title}</h3><p>{text}</p></li>
+            ))}
+          </ol>
         </div>
       </div>
+    </section>
 
-      <div class="wg-row wg-row--flip reveal">
-        <fieldset class="wg-switch">
-          <legend class="sr-only">{t.markdown.legend}</legend>
-          {MARKDOWN_VIEWS.map(([id], i) => <input type="radio" name="wg-md" id={`wg-md-${id}`} class="wg-switch-input" checked={i === 0}>)}
-          <div class="wg-switch-tabs">
-            {MARKDOWN_VIEWS.map(([id], i) => <label for={`wg-md-${id}`} class="wg-switch-tab">{t.markdown.views[i][0]}</label>)}
-          </div>
-          <div class="wg-switch-shots">
-            {MARKDOWN_VIEWS.map(([, img], i) => <figure class="wg-shot"><img src={`${IMG}${img}.webp`} srcset={srcset(img)} sizes={ROW} alt={t.markdown.views[i][1]} width="2080" height="1300" loading="lazy"></figure>)}
-          </div>
-        </fieldset>
-        <div class="wg-row-text">
-          <p class="wg-kicker">{t.markdown.kicker}</p>
-          <h3>{t.markdown.title}</h3>
-          <p set:html={t.markdown.text} />
-          <ul class="wg-list">
-            {t.markdown.list.map((x) => <li set:html={x} />)}
-          </ul>
+    <section class="wg-band" id="visores" style="--c: var(--a4)">
+      <span class="wg-node" aria-hidden="true"></span>
+      <div class="wg-wrap" data-wg-viewers>
+        <p class="wg-kicker">{t.viewers.kicker}</p>
+        <h2>{t.viewers.title} <span class="wg-grad">{t.viewers.accent}</span></h2>
+        <div class="wg-mac wg-stack wg-viewer">
+          {VIEWS.map((name, i) => <img class:list={{ cur: i === 0 }} {...shot(name, WIDE)} alt={t.viewers.items[i][2]} loading="lazy">)}
+          <img class="wg-extra" {...shot('diagramas-classic', WIDE)} alt={t.viewers.diagramsAlt} loading="lazy" data-wg-after="2">
         </div>
-      </div>
-
-      <div class="wg-row reveal">
-        <figure class="wg-shot">
-          <img src={`${IMG}pdf-classic.webp`} srcset={srcset('pdf-classic')} sizes={ROW} alt={t.pdf.alt} width="2080" height="1300" loading="lazy">
-        </figure>
-        <div class="wg-row-text">
-          <p class="wg-kicker">{t.pdf.kicker}</p>
-          <h3>{t.pdf.title}</h3>
-          <p set:html={t.pdf.text} />
-          <ul class="wg-list">
-            {t.pdf.list.map((x) => <li set:html={x} />)}
-          </ul>
-        </div>
-      </div>
-
-      <div class="wg-row wg-row--flip reveal">
-        <figure class="wg-shot">
-          <img src={`${IMG}audio-classic.webp`} srcset={srcset('audio-classic')} sizes={ROW} alt={t.audio.alt} width="2080" height="1300" loading="lazy">
-        </figure>
-        <div class="wg-row-text">
-          <p class="wg-kicker">{t.audio.kicker}</p>
-          <h3>{t.audio.title}</h3>
-          <p set:html={t.audio.text} />
-          <ul class="wg-list">
-            {t.audio.list.map((x) => <li set:html={x} />)}
-          </ul>
-        </div>
-      </div>
-    </Section>
-
-    <Section id="revisar" flush center eyebrow={t.review.eyebrow} title={t.review.title} accent={t.review.accent}
-             sub={t.review.sub}>
-      {REVIEW_IMGS.map((img, i) => (
-        <div class={`wg-row reveal${i % 2 ? ' wg-row--flip' : ''}`}>
-          <figure class="wg-shot">
-            <img src={`${IMG}${img}.webp`} srcset={srcset(img)} sizes={ROW} alt={t.review.items[i][3]} width="2080" height="1300" loading="lazy">
-          </figure>
-          <div class="wg-row-text">
-            <p class="wg-kicker">{t.review.items[i][0]}</p>
-            <h3>{t.review.items[i][1]}</h3>
-            <p set:html={t.review.items[i][2]} />
-          </div>
-        </div>
-      ))}
-    </Section>
-
-    <Section id="funciones" flush eyebrow={t.features.eyebrow} title={t.features.title} accent={t.features.accent}
-             sub={t.features.sub}>
-      <Bento>
-        <BentoCard span={4} title={t.features.cards[0][0]} icon={CARD_ICONS[0]}>
-          <Fragment slot="text" set:html={t.features.cards[0][1]} />
-          <div class="wg-mini" aria-hidden="true">
-            <div class="ctx"><b>21</b><span>try await device.channel.write(key.code)</span></div>
-            <div class="add on"><b>22</b><span>+   if vibrates {'{'} await Haptics.tick() {'}'}</span></div>
-            <div class="add off"><b>23</b><span>+   print("debug: \(key)")</span></div>
-          </div>
-        </BentoCard>
-        <BentoCard title={t.features.cards[1][0]} bg="color-mix(in srgb, var(--a2) 14%, transparent)" stroke="#9fe8c9" icon={CARD_ICONS[1]}>
-          <Fragment slot="text" set:html={t.features.cards[1][1]} />
-        </BentoCard>
-        <BentoCard title={t.features.cards[2][0]} icon={CARD_ICONS[2]}>
-          <Fragment slot="text" set:html={t.features.cards[2][1]} />
-        </BentoCard>
-        <BentoCard title={t.features.cards[3][0]} icon={CARD_ICONS[3]}>
-          <Fragment slot="text" set:html={t.features.cards[3][1]} />
-        </BentoCard>
-        <BentoCard title={t.features.cards[4][0]} bg="color-mix(in srgb, var(--a4) 14%, transparent)" stroke="#ffc2d4" icon={CARD_ICONS[4]}>
-          <Fragment slot="text" set:html={t.features.cards[4][1]} />
-        </BentoCard>
-        <BentoCard title={t.features.cards[5][0]} icon={CARD_ICONS[5]}>
-          <Fragment slot="text" set:html={t.features.cards[5][1]} />
-        </BentoCard>
-        <BentoCard title={t.features.cards[6][0]} bg="color-mix(in srgb, var(--a2) 14%, transparent)" stroke="#9fe8c9" icon={CARD_ICONS[6]}>
-          <Fragment slot="text" set:html={t.features.cards[6][1]} />
-        </BentoCard>
-        <BentoCard title={t.features.cards[7][0]} icon={CARD_ICONS[7]}>
-          <Fragment slot="text" set:html={t.features.cards[7][1]} />
-        </BentoCard>
-        <BentoCard span={3} title={t.features.cards[8][0]} bg="color-mix(in srgb, var(--a3) 14%, transparent)" stroke="#d3eaff" icon={CARD_ICONS[8]}>
-          <Fragment slot="text" set:html={t.features.cards[8][1]} />
-        </BentoCard>
-        <BentoCard span={3} title={t.features.cards[9][0]} icon={CARD_ICONS[9]}>
-          <Fragment slot="text" set:html={t.features.cards[9][1]} />
-          <div class="wg-chips">{t.features.chips.map((c) => <span>{c}</span>)}</div>
-        </BentoCard>
-      </Bento>
-    </Section>
-
-    <Section id="historial" flush center eyebrow={t.history.eyebrow} title={t.history.title} accent={t.history.accent}
-             sub={t.history.sub}>
-      <figure class="wg-shot wg-wide reveal">
-        <img src={`${IMG}historial-classic.webp`} srcset={srcset('historial-classic')} sizes={WIDE} alt={t.history.alt} width="2080" height="1300" loading="lazy">
-      </figure>
-    </Section>
-
-    <Section id="widget" flush center eyebrow={t.widget.eyebrow} title={t.widget.title} accent={t.widget.accent}
-             sub={t.widget.sub}>
-      <figure class="wg-widgets reveal">
-        <img src={`${IMG}widget-clasico.webp`} alt={t.widget.alt} width="1600" height="708" loading="lazy">
-      </figure>
-      <ul class="wg-points reveal">
-        {t.widget.points.map(([b, x]) => <li><b>{b}</b>{x}</li>)}
-      </ul>
-    </Section>
-
-    <Section id="temas" flush center eyebrow={t.themes.eyebrow} title={t.themes.title} accent={t.themes.accent}
-             sub={t.themes.sub}>
-      <fieldset class="wg-themes reveal">
-        <legend class="sr-only">{t.themes.legend}</legend>
-        {THEME_IDS.map((id, i) => <input type="radio" name="wg-theme" id={`wg-theme-${id}`} class="wg-theme-input" checked={i === 0}>)}
-        <div class="wg-theme-tabs">
-          {THEME_IDS.map((id, i) => (
-            <label for={`wg-theme-${id}`} class={`wg-theme-tab wg-tab-${id}`}>
-              <img src={`${IMG}icono-${id}.webp`} alt="" width="56" height="56" loading="lazy">
-              <span><b>{t.themes.list[i][0]}</b><small>{t.themes.list[i][1]}</small></span>
-            </label>
+        <div class="wg-stories">
+          {t.viewers.items.map(([name], i) => (
+            <button type="button" class:list={{ cur: i === 0 }} aria-label={fill(t.viewers.go, { name })}><i></i>{name}</button>
           ))}
         </div>
-        <div class="wg-theme-shots">
-          {THEME_IDS.map((id, i) => (
-            <figure class={`wg-shot wg-theme-shot wg-shot-${id}`}>
-              <img src={`${IMG}cambios-${id}.webp`} srcset={srcset(`cambios-${id}`)} sizes={WIDE} alt={fill(t.themes.altShot, { name: t.themes.list[i][0] })} width="2080" height="1300" loading="lazy">
-            </figure>
-          ))}
-        </div>
-      </fieldset>
-    </Section>
-
-    <Section id="lobito" flush eyebrow={t.wolf.eyebrow} title={t.wolf.title} accent={t.wolf.accent}
-             sub={t.wolf.sub}>
-      <div class="wg-duo">
-        <figure class="wg-shot reveal">
-          <img src={`${IMG}sin-cambios-classic.webp`} srcset={srcset('sin-cambios-classic')} sizes={ROW} alt={t.wolf.alt} width="2080" height="1300" loading="lazy">
-        </figure>
-        <ul class="wg-points wg-points--stack reveal">
-          {t.wolf.points.map((x) => <li set:html={x} />)}
+        <ul class="wg-captions" aria-live="polite">
+          {t.viewers.items.map(([, caption], i) => <li class:list={{ cur: i === 0 }}>{caption}</li>)}
         </ul>
       </div>
-    </Section>
+    </section>
 
-    <Section flush center eyebrow={t.safety.eyebrow} title={t.safety.title} accent={t.safety.accent}>
-      <Steps items={t.safety.items as [string, string][]} />
-    </Section>
+    <section class="wg-band" id="mapa" style="--c: var(--wg-orange)">
+      <span class="wg-node" aria-hidden="true"></span>
+      <div class="wg-wrap wg-split">
+        <div>
+          <p class="wg-kicker">{t.map.kicker}</p>
+          <h2>{t.map.title} <span class="wg-grad">{t.map.accent}</span></h2>
+          <p class="wg-lead">{t.map.lead}</p>
+          <svg class="wg-graph" data-wg-graph viewBox="0 0 560 230" role="img" aria-label={t.map.graphAria}>
+            <path class="l0" style="--len: 520" d="M20 40 H540" />
+            <path class="l1" style="--len: 360" d="M120 40 C150 40 150 110 180 110 H360 C390 110 390 40 420 40" />
+            <path class="l2" style="--len: 300" d="M240 40 C270 40 270 180 300 180 H520" />
+            <circle class="l0" cx="20" cy="40" r="9" style="--d: .2s" /><circle class="l0" cx="120" cy="40" r="9" style="--d: .4s" />
+            <circle class="l1" cx="230" cy="110" r="9" style="--d: .7s" /><circle class="l1" cx="320" cy="110" r="9" style="--d: .9s" />
+            <circle class="merge" cx="420" cy="40" r="11" style="--d: 1.1s" />
+            <circle class="l2" cx="380" cy="180" r="9" style="--d: 1.2s" /><circle class="l2" cx="520" cy="180" r="9" style="--d: 1.4s" />
+            <text class="l0" x="20" y="22">{t.map.graph[0]}</text><text class="l1" x="196" y="138">{t.map.graph[1]}</text><text class="l2" x="300" y="210">{t.map.graph[2]}</text>
+          </svg>
+        </div>
+        <div class="wg-map-shots reveal">
+          <img class="wg-shot" {...shot('mapa-ramas', STAGE)} alt={t.map.alt} loading="lazy">
+          <figure class="wg-menu">
+            <img src={`${IMG}mapa-menu.webp`} alt={t.map.menuAlt} width="1214" height="627" loading="lazy">
+            <figcaption>{t.map.menu}</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
 
-    <Section flush eyebrow={t.eng.eyebrow} title={t.eng.title} accent={t.eng.accent}>
-      <Principles items={t.eng.items as [string, string][]} />
-    </Section>
+    <section class="wg-band" id="terminal" style="--c: var(--a2)">
+      <span class="wg-node" aria-hidden="true"></span>
+      <div class="wg-wrap">
+        <div class="wg-term-copy">
+          <p class="wg-kicker">{t.terminal.kicker}</p>
+          <h2>{t.terminal.title} <span class="wg-grad">{t.terminal.accent}</span></h2>
+          <p class="wg-lead" set:html={t.terminal.lead} />
+        </div>
+        <div class="wg-term reveal">
+          <div class="wg-term-bar" aria-hidden="true"><i></i><i></i><i></i><span>{t.terminal.bar}</span></div>
+          <div class="wg-term-screen"><WolfDemo /></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wg-band" style="--c: var(--a2)">
+      <span class="wg-node" aria-hidden="true"></span>
+      <div class="wg-wrap">
+        <p class="wg-kicker">{t.safety.kicker}</p>
+        <h2>{t.safety.title} <span class="wg-grad">{t.safety.accent}</span></h2>
+        <ol class="wg-safe" data-wg-safe>
+          {t.safety.items.map(([ico, title, text], i) => (
+            <li class:list={['wg-beat', { cur: i === 0 }]}><span class="wg-ico" aria-hidden="true">{ico}</span><b>{title}</b><p>{text}</p></li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="wg-band" style="--c: var(--a1)">
+      <span class="wg-node" aria-hidden="true"></span>
+      <div class="wg-wrap">
+        <p class="wg-kicker">{t.belt.kicker}</p>
+        <h2>{t.belt.title} <span class="wg-grad">{t.belt.accent}</span></h2>
+      </div>
+      {[t.belt.row1, t.belt.row2].map((row, r) => (
+        <div class:list={['wg-belt', { rev: r === 1 }]}>
+          <ul class="wg-run">
+            {[...row, ...row].map((name, i) => (
+              <li style={`--c: ${BELT[(i + r * 2) % BELT.length]}`} aria-hidden={i >= row.length ? 'true' : undefined}><i></i>{name}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+
+    <section class="wg-band" id="temas" style="--c: var(--wg-violet)">
+      <span class="wg-node" aria-hidden="true"></span>
+      <div class="wg-wrap wg-center">
+        <p class="wg-kicker">{t.themes.kicker}</p>
+        <h2>{t.themes.title} <span class="wg-grad">{t.themes.accent}</span></h2>
+        <p class="wg-lead">{t.themes.sub}</p>
+        <ul class="wg-orbit">
+          {THEMES.map((id, i) => (
+            <li>
+              <img src={`${IMG}icono-${id}.webp`} alt="" width="140" height="140" loading="lazy">
+              <b>{t.themes.list[i][0]}</b><small>{t.themes.list[i][1]}</small>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
 
     <Section id="preguntas" flush center eyebrow={t.faq.eyebrow} title={t.faq.title} accent={t.faq.accent}>
       <Faq items={t.faq.items as [string, string][]} />
@@ -278,3 +214,4 @@ const CARD_ICONS = [
 
   <Footer slot="footer" app={app} giant tagline={t.tagline} />
 </AppLayout>
+<script>import '../../scripts/pages/wolfgit';</script>

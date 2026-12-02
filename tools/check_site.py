@@ -37,7 +37,9 @@ NOT_PUBLISHED = re.compile(
     r'|(^|/)\.DS_Store$'
     # CSS/JS propios de cada página: Astro los empaqueta en /_astro/. Se conservan los que
     # enlaza algo de fuera del build (el seasonal).
-    r'|^(?!assets/seasonal\.).*\.(js|css)$')
+    r'|^(?!assets/seasonal\.).*\.(js|css)$'
+    # Retirados a propósito: lo que quedaba de la ruta /igit/ (ahora redirige a /wolfgit/).
+    r'|^igit/favicon\.svg$|^assets/og/igit\.jpg$')
 TEXT = ('.html', '.js', '.css', '.json', '.xml', '.txt')
 
 errors = []
@@ -108,7 +110,7 @@ def check_seo(files):
     sitemap = read('sitemap.xml')
     for rel in sorted(f for f in files if f.endswith('.html')):
         text = read(rel)
-        if rel.startswith('musica/'):
+        if rel.startswith(('musica/', 'igit/')):
             continue  # redirección: lleva su propio canonical y noindex
         if rel.startswith('CV/'):
             if 'noindex' not in text:

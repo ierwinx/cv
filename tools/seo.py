@@ -58,7 +58,7 @@ PRIVATE_DIR = 'CV'   # oculto en buscadores (noindex + fuera del sitemap)
 
 # Rutas viejas que solo redirigen a la nueva (GitHub Pages no tiene 301):
 # no se tocan ni van al sitemap; llevan su propio canonical y noindex.
-REDIRECTS = {'musica/index.html': '/iconverter/'}
+REDIRECTS = {'musica/index.html': '/iconverter/', 'igit/index.html': '/wolfgit/'}
 
 
 def is_private(rel):
