@@ -2,7 +2,7 @@
 // Lo usan las páginas de un curso (scripts/pages/curso.ts) y la lista de cursos (scripts/pages/cursos.ts).
 // localStorage lanza excepciones en modo privado o con los datos del sitio bloqueados: sin él, sin memoria.
 
-export const CLAVE_TEMA = 'curso-tema'; // compartida entre cursos: el tema es del lector, no del curso
+export const CLAVE_TEMA = 'cursos-tema'; // compartida entre cursos: el tema es del lector, no del curso
 const clave = (curso: string, que: 'progreso' | 'ultima-leccion') => `curso-${que}:${curso}`;
 
 export function leer(clave: string): string | null {
@@ -42,12 +42,19 @@ export function leerUltima(curso: string): string | null {
 
 export const guardarUltima = (curso: string, leccion: string) => escribir(clave(curso, 'ultima-leccion'), leccion);
 
-/** El botón ☼/☽ cambia el tema y lo recuerda (components/cursos/TemaInicial lo aplica antes de pintar). */
+/**
+ * El botón ☼/☽ cambia el tema y guarda la elección: desde ahí manda ella y no el sistema (components/cursos/TemaInicial
+ * la aplica antes de pintar). Sin elección guardada, la página sigue al sistema también si cambia con ella abierta
+ * (p. ej. el modo automático de macOS al anochecer), como el CV.
+ */
 export function initBotonTema(boton: Element | null) {
+  const html = document.documentElement;
   boton?.addEventListener('click', () => {
-    const html = document.documentElement;
     const nuevo = html.dataset.tema === 'oscuro' ? 'claro' : 'oscuro';
     html.dataset.tema = nuevo;
     escribir(CLAVE_TEMA, nuevo);
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    if (!leer(CLAVE_TEMA)) html.dataset.tema = e.matches ? 'oscuro' : 'claro';
   });
 }

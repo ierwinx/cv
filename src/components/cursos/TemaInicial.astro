@@ -1,12 +1,14 @@
 ---
-// En el <head> de las páginas de /cursos/: pone el tema guardado (o el del sistema) antes de pintar, para que no
-// destelle. Sin la barra final (/cursos/python) los enlaces relativos del contenido apuntarían fuera del curso:
+// En el <head> de las páginas de /cursos/: pone el tema antes de pintar, para que no destelle: el que la persona
+// eligió con el botón o, si nunca eligió, el de su sistema (claro u oscuro), como el CV. La clave es «cursos-tema»:
+// la vieja «curso-tema» se borra, para que el sistema vuelva a mandar. Sin la barra final (/cursos/python) los enlaces relativos del contenido apuntarían fuera del curso:
 // se la añade. El botón de tema (scripts/pages/curso.ts) guarda la elección en la misma clave.
 ---
 <script is:inline>
   if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
   try {
-    var tema = localStorage.getItem('curso-tema');
+    localStorage.removeItem('curso-tema');
+    var tema = localStorage.getItem('cursos-tema');
     if (!tema) tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
     document.documentElement.dataset.tema = tema;
   } catch (e) {}
