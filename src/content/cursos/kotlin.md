@@ -3,8 +3,8 @@ nombre: "Curso de Kotlin"
 lenguaje: "Kotlin"
 icono: "🤖"
 etiqueta: "Curso completo y gratuito"
-lema: "De cero a crear apps para Android 14 en adelante con Kotlin y Jetpack Compose. Paso a paso, sin saltarte nada."
-descripcion: "Curso completo y gratuito de Kotlin en español: fundamentos, programación orientada a objetos, corrutinas y apps con Jetpack Compose para Android 14 en adelante."
+lema: "De cero a crear apps para Android 15 en adelante con Kotlin y Jetpack Compose. Paso a paso, sin saltarte nada."
+descripcion: "Curso completo y gratuito de Kotlin en español: fundamentos, programación orientada a objetos, corrutinas y apps con Jetpack Compose para Android 15 en adelante."
 primeraLeccion: "primeros-pasos/que-es-kotlin"
 orden: 3
 simbolos: ["🤖", "🤖", "🤖", "🤖", "📱", "📱", "fun", "val", "var", "fun main()", "data class", "sealed", "object", "when", "?.", "?:", "String?", "\"$nombre\"", "it", "listOf()", "mapOf()", "suspend", "launch", "Flow", "override", "interface", "by lazy", "@Composable", "Modifier", "remember", "Gradle", ".kt", "Compose", "Int", "try", "Android"]
@@ -36,7 +36,7 @@ Este curso tiene un gemelo: el [Curso de Swift](/cursos/swift/), para iPhone, iP
 ## Qué versiones usamos
 
 - **Kotlin 2**, con su compilador actual (K2).
-- **Android 14 (API 34)** como versión mínima, y todo lo posterior.
+- **Android 15 (API 35)** como versión mínima, y todo lo posterior.
 - **Jetpack Compose** para las pantallas: el sistema de interfaces que Google recomienda hoy.
 - **Nada obsoleto.** Si una forma de hacer algo está marcada como desaprobada por Google o JetBrains, aquí no aparece. Cuando encuentres por internet código que el curso hace de otra manera, casi siempre será por eso.
 

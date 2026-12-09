@@ -1,6 +1,6 @@
 ---
 titulo: "Qué es Kotlin y para qué sirve"
-resumen: "Qué es un lenguaje de programación, por qué Kotlin es el lenguaje de Android y qué versiones usa este curso: Kotlin 2 y Android 14 (API 34) en adelante."
+resumen: "Qué es un lenguaje de programación, por qué Kotlin es el lenguaje de Android y qué versiones usa este curso: Kotlin 2 y Android 15 (API 35) en adelante."
 minutos: 8
 orden: 1
 ---
@@ -70,12 +70,12 @@ Android y Kotlin publican versiones nuevas varias veces al año. Para que nada d
 | Qué | Versión mínima | Por qué |
 | --- | --- | --- |
 | Lenguaje | **Kotlin 2** | Trae el compilador K2: más rápido y con mensajes de error más claros. |
-| Android | **Android 14 (API 34)** | Permite usar las APIs modernas sin alternativas para teléfonos viejos. |
+| Android | **Android 15 (API 35)** | Permite usar las APIs modernas sin alternativas para teléfonos viejos. |
 | Interfaces | **Jetpack Compose** | El sistema de pantallas que Google recomienda para toda app nueva. |
 
 > [!nota] Versión de Android y nivel de API
 >
-> Cada versión de Android tiene dos números: el comercial, el que ves en los ajustes del teléfono, y el **nivel de API**, que es el que usan los programadores. Android 14 es el nivel de API **34**; Android 15 es el 35, y así sucesivamente. En Android Studio casi siempre verás el número de API, así que conviene que te suene desde ya.
+> Cada versión de Android tiene dos números: el comercial, el que ves en los ajustes del teléfono, y el **nivel de API**, que es el que usan los programadores. Android 15 es el nivel de API **35**; Android 16 es el 36, y así sucesivamente. En Android Studio casi siempre verás el número de API, así que conviene que te suene desde ya.
 
 > [!aviso] Cuidado con el código viejo de internet
 >
@@ -83,7 +83,7 @@ Android y Kotlin publican versiones nuevas varias veces al año. Para que nada d
 
 > [!resumen] En resumen
 >
-> Kotlin es el lenguaje de Android: compilado, seguro y conciso, y se ejecuta sobre la máquina virtual de Java. El compilador revisa todo tu programa antes de ejecutarlo, así que muchos errores se ven antes de que nadie use la app. Este curso usa Kotlin 2 y apunta a Android 14 (API 34) en adelante.
+> Kotlin es el lenguaje de Android: compilado, seguro y conciso, y se ejecuta sobre la máquina virtual de Java. El compilador revisa todo tu programa antes de ejecutarlo, así que muchos errores se ven antes de que nadie use la app. Este curso usa Kotlin 2 y apunta a Android 15 (API 35) en adelante.
 
 > [!ejercicio] Antes de seguir
 >

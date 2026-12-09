@@ -117,7 +117,7 @@ false
 
 - `class Pila<T>` declara una clase con un parámetro de tipo, esta vez **detrás** del nombre.
 - Al crear una pila dices de qué: `Pila<String>()`, `Pila<Int>()`. Cada una solo admite su tipo: `cambios.apilar(42)` no compilaría.
-- `removeLastOrNull()` quita y devuelve el último elemento, o `null` si está vacía. Es una función de Kotlin y funciona en todas las versiones de Android (a diferencia de `removeLast()`, como viste en la lección de listas).
+- `removeLastOrNull()` quita y devuelve el último elemento, o `null` si está vacía. Con `removeLast()`, desapilar una pila vacía detendría el programa; con la versión `OrNull` solo devuelve `null`.
 - Todo lo que has aprendido en el módulo sigue valiendo: propiedades privadas, calculadas, métodos.
 
 > [!nota] Diferencia con Swift

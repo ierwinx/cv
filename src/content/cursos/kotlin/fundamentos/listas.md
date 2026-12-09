@@ -142,9 +142,9 @@ Quité leche
 
 Después de añadir o quitar, los índices de los elementos que estaban detrás **cambian**: "pan" estaba en el 1, pasó al 2 tras insertar "café", y vuelve al 1 tras quitar "leche".
 
-> [!aviso] Para quitar el primero o el último, usa `removeAt`
+> [!nota] ¿Y `removeFirst()` y `removeLast()`?
 >
-> Verás `removeFirst()` y `removeLast()` en código ajeno. En Android, con las versiones nuevas de Java, pueden hacer que la app se cierre en teléfonos con Android 14 o anteriores. Escribe `removeAt(0)` y `removeAt(lista.lastIndex)`: funcionan igual en todas partes.
+> También existen, y en este curso (Android 15 en adelante) puedes usarlas: quitan el primero y el último. Aquí verás `removeAt(0)` y `removeAt(lista.lastIndex)`, que hacen lo mismo. Si un día trabajas en una app que también se instala en Android 14 o anteriores, quédate con `removeAt`: en esos teléfonos, `removeFirst()` y `removeLast()` pueden cerrar la app.
 
 ## Buscar en una lista
 

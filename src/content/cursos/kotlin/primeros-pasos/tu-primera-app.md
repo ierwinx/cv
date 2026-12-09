@@ -1,6 +1,6 @@
 ---
 titulo: "Tu primera app"
-resumen: "Instalas Android Studio, creas una app con Jetpack Compose para Android 14 (API 34) en adelante, la abres en el emulador y cambias lo que muestra."
+resumen: "Instalas Android Studio, creas una app con Jetpack Compose para Android 15 (API 35) en adelante, la abres en el emulador y cambias lo que muestra."
 minutos: 18
 orden: 8
 ---
@@ -30,21 +30,21 @@ Android Studio es el editor oficial para hacer apps de Android. Lo hace Google s
 | Name | `Mi Primera App` |
 | Package name | `com.tunombre.miprimeraapp` (se rellena solo; cambia `tunombre`) |
 | Save location | tu carpeta `curso-kotlin/modulo-0` |
-| Minimum SDK | **API 34 ("UpsideDownCake"; Android 14.0)** |
+| Minimum SDK | **API 35 ("VanillaIceCream"; Android 15.0)** |
 | Build configuration language | **Kotlin DSL (build.gradle.kts)** |
 
 4. Pulsa **Finish**. Como en IntelliJ, Gradle tiene que preparar el proyecto: espera a que termine la barra de progreso de abajo antes de tocar nada.
 
-> [!nota] ¿Por qué API 34 y no la más baja posible?
+> [!nota] ¿Por qué API 35 y no la más baja posible?
 >
-> El **Minimum SDK** es la versión más antigua de Android en la que podrá instalarse tu app. Cuanto más baja, a más teléfonos llega, pero menos herramientas modernas puedes usar sin escribir alternativas para los sistemas viejos. Android 14 es el equilibrio que hemos elegido para este curso: nos deja escribir Android actual sin parches.
+> El **Minimum SDK** es la versión más antigua de Android en la que podrá instalarse tu app. Cuanto más baja, a más teléfonos llega, pero menos herramientas modernas puedes usar sin escribir alternativas para los sistemas viejos. Android 15 es el equilibrio que hemos elegido para este curso: nos deja escribir Android actual sin parches.
 
 ## Crear un teléfono virtual
 
 Para ejecutar la app necesitas un teléfono. En el panel derecho, abre **Device Manager** (o **View → Tool Windows → Device Manager**).
 
 - Si ya aparece un dispositivo en la lista, el asistente lo creó por ti: úsalo.
-- Si está vacía, pulsa **+ → Create Virtual Device**, elige un modelo **Pixel**, y en la imagen del sistema elige una versión de **API 34 o superior** (la más reciente está bien). Descárgala si hace falta y pulsa **Finish**.
+- Si está vacía, pulsa **+ → Create Virtual Device**, elige un modelo **Pixel**, y en la imagen del sistema elige una versión de **API 35 o superior** (la más reciente está bien). Descárgala si hace falta y pulsa **Finish**.
 
 ## Ejecutarla en el emulador
 
@@ -105,19 +105,19 @@ Cuando te guste, pulsa el ▶ para verlo en el emulador.
 >
 > Si hay un error de escritura en el código, la vista previa no puede dibujar nada hasta que lo arregles: busca el subrayado rojo en el editor. Si el código está bien, pulsa **Build → Make Project** y espera a que termine.
 
-## Dónde está el Android 14
+## Dónde está el Android 15
 
 Abre `Gradle Scripts → build.gradle.kts (Module :app)` y busca esta línea:
 
 ```kotlin title="build.gradle.kts (Module :app)"
-minSdk = 34
+minSdk = 35
 ```
 
 Ahí está lo que elegiste en el asistente. Cerca verás también `targetSdk` y `compileSdk`, con números más altos: son la versión de Android para la que se compila y se prueba la app, y Android Studio los pone en la más reciente. No los toques.
 
 > [!resumen] En resumen
 >
-> Android Studio crea apps de Android; la plantilla **Empty Activity** crea una con Jetpack Compose. En cada proyecto del curso: **Minimum SDK** en API 34 (Android 14) y **Kotlin DSL** para los ajustes de Gradle. La app se ejecuta en un teléfono virtual del **Device Manager**, y el modo **Split** muestra la vista previa mientras escribes.
+> Android Studio crea apps de Android; la plantilla **Empty Activity** crea una con Jetpack Compose. En cada proyecto del curso: **Minimum SDK** en API 35 (Android 15) y **Kotlin DSL** para los ajustes de Gradle. La app se ejecuta en un teléfono virtual del **Device Manager**, y el modo **Split** muestra la vista previa mientras escribes.
 
 > [!ejercicio] Hazla tuya
 >
