@@ -311,6 +311,22 @@ Dos cosas que importan:
 
 ## La pantalla
 
+En la página del alumno, el botón:
+
+```html title="src/main/resources/templates/alumnos/detalle.html" en="escuela@l23" fragmento
+<!-- Un formulario y no un botón suelto: th:action le agrega el token CSRF, y htmx manda los campos del formulario -->
+<form method="post" th:action="@{/asistente/comentario/{id}(id=${alumno.id})}"
+      th:hx-post="@{/asistente/comentario/{id}(id=${alumno.id})}"
+      hx-target="#sugerencia" hx-swap="outerHTML" hx-indicator="#redactando">
+    <button class="secundario">Sugerir comentario para la boleta</button>
+    <span id="redactando" class="htmx-indicator">Redactando…</span>
+</form>
+```
+
+Va **dentro de un formulario**, aunque no tenga campos que llenar. Un `<button hx-post="…">` suelto también haría la petición, pero **sin el token CSRF**: Spring Security la rechaza con `403` y el borrador nunca aparece. Es la regla de [la lección de calificaciones del proyecto](/cursos/java/proyecto-escuela/calificaciones.html): un `<form>` con `th:action` es lo que hace que Thymeleaf agregue el campo oculto `_csrf`, y htmx manda los campos del formulario donde está el botón. Una prueba lo revisa en la página real, porque las demás pruebas agregan el token por su cuenta (`with(csrf())`) y nunca lo notarían.
+
+La respuesta reemplaza el `<div id="sugerencia">` vacío:
+
 ```html title="src/main/resources/templates/alumnos/comentario.html" en="escuela@l23"
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
@@ -375,9 +391,22 @@ void unDocenteNoPideBorradoresDeAlumnosDeOtroGrupoYElModeloNiSeEntera() {
 }
 ```
 
+```java title="src/test/java/com/tunombre/escuela/asistente/ComentarioTest.java" en="escuela@l23" fragmento
+void elBotonDeLaFichaVaEnUnFormularioConElTokenCsrf() throws Exception {
+    // Un hx-post sin el token CSRF recibe 403. Las demás pruebas lo agregan con csrf(), así que no lo verían:
+    // esta revisa que la página de verdad lo mande
+    String ficha = mvc.get().uri("/alumnos/{id}", ana().getId()).exchange().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+    var formulario = java.util.regex.Pattern.compile("<form[^>]*hx-post=\"/asistente/comentario/\\d+\"[\\s\\S]*?</form>").matcher(ficha);
+    assertThat(formulario.find()).as("el botón del comentario va dentro de un formulario con hx-post").isTrue();
+    assertThat(formulario.group()).contains("name=\"_csrf\"");
+}
+```
+
 ```consola
 $ ./gradlew test --tests '*ComentarioTest' --rerun-tasks 2>&1 | grep -E "PASSED|FAILED|BUILD"
 ComentarioTest > siElModeloSeSaleDelFormatoSeVuelveAPedirUnaVez() PASSED
+ComentarioTest > elBotonDeLaFichaVaEnUnFormularioConElTokenCsrf() PASSED
 ComentarioTest > unComentarioDemasiadoLargoOVacioSeRechaza() PASSED
 ComentarioTest > sinCalificacionesNiSiquieraSePreguntaAlModelo() PASSED
 ComentarioTest > elBorradorSeLeeDeLaRespuestaEstructuradaDelModelo() PASSED
@@ -385,7 +414,7 @@ ComentarioTest > alModeloVanLasCalificacionesNoElNombreNiLaMatricula() PASSED
 ComentarioTest > siTampocoLaSegundaVezSirveElResultadoEsUnAvisoNoUnError500() PASSED
 ComentarioTest > verElPromptCompleto() PASSED
 ComentarioTest > unDocenteNoPideBorradoresDeAlumnosDeOtroGrupoYElModeloNiSeEntera() PASSED
-BUILD SUCCESSFUL in 8s
+BUILD SUCCESSFUL in 7s
 ```
 
 > [!nota] Lo que dijo un modelo real

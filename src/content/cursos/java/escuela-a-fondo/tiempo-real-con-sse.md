@@ -1,6 +1,6 @@
 ---
 titulo: "Tiempo real con Server-Sent Events"
-resumen: "Una bitácora que se actualiza sola: una conexión HTTP que no termina (`SseEmitter`), un evento que se publica al guardar un registro y se escucha después del commit, el HTML de la fila armado en el servidor, la extensión SSE de htmx que lo agrega a la tabla, el latido que mantiene viva la conexión y la limpieza de las pestañas que se cierran."
+resumen: "Una bitácora que se actualiza sola: una conexión HTTP que no termina (`SseEmitter`), un evento que se publica al guardar un registro y se escucha después del commit, el HTML de la fila armado en el servidor, la extensión SSE de htmx (`hx-sse:connect`) que lo agrega a la tabla y se reconecta sola, el latido que mantiene viva la conexión y la limpieza de las pestañas que se cierran."
 minutos: 45
 orden: 6
 ---
@@ -20,13 +20,12 @@ SSE es **HTTP normal**: pasa por los mismos filtros de seguridad, usa la misma s
 El formato de lo que viaja es este (así lo verás en la sección «Pruébalo»):
 
 ```texto
-event:registro
-data:<tr>…una línea…</tr>
+data: <tr>…una línea…</tr>
 
-: latido
+:latido
 ```
 
-Cada evento es un bloque de líneas `campo: valor` que termina con **una línea en blanco**. `event` es el nombre (el cliente decide qué hacer según el nombre), `data` es el contenido (si ocupa varias líneas, cada una lleva su `data:`) y una línea que empieza con `:` es un **comentario**, que el navegador ignora.
+Cada mensaje es un bloque de líneas `campo: valor` que termina con **una línea en blanco**. `data` es el contenido (si ocupa varias líneas, cada una lleva su `data:`); un mensaje puede llevar además `event` (un nombre) e `id`. Una línea que empieza con `:` es un **comentario**, que el navegador ignora.
 
 ## El diseño
 
@@ -121,7 +120,8 @@ public class BitacoraEnVivo {
         contexto.setVariable("escuela", escuela);
         contexto.setVariable("nueva", true); // para resaltarla un momento (css: tr.nueva)
         String fila = plantillas.process("bitacora/fila", Set.of("fila"), contexto);
-        enviar(SseEmitter.event().name("registro").data(fila, MediaType.TEXT_HTML));
+        // Sin nombre de evento: htmx pinta los mensajes sin nombre; a los que llevan nombre los trata como eventos del DOM
+        enviar(SseEmitter.event().data(fila, MediaType.TEXT_HTML));
     }
 
     /** Un comentario cada 20 s: sin esto, un proxy o el navegador cierran una conexión que lleva rato callada. */
@@ -219,10 +219,10 @@ tr.nueva {
         <p class="nota">Lo que pasa en el sistema aparece aquí al instante, sin recargar.
             <a th:href="@{/bitacora}">Ver el historial con filtros</a></p>
 
-        <!-- La extensión SSE: abre la conexión a /bitacora/flujo y, por cada evento «registro», agrega su HTML al principio del cuerpo -->
-        <table hx-ext="sse" th:attr="sse-connect=@{/bitacora/flujo}">
+        <table>
             <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
-            <tbody id="registros" sse-swap="registro" hx-swap="afterbegin">
+            <!-- hx-sse:connect abre la conexión a /bitacora/flujo; cada mensaje que llega se agrega al principio del cuerpo -->
+            <tbody id="registros" th:hx-sse:connect="@{/bitacora/flujo}" hx-swap="afterbegin">
                 <th:block th:each="r : ${recientes}">
                     <tr th:replace="~{bitacora/fila :: fila}"></tr>
                 </th:block>
@@ -232,19 +232,20 @@ tr.nueva {
 
     <footer th:replace="~{fragmentos :: pie}"></footer>
 
-    <!-- La extensión se carga después de htmx -->
-    <script th:src="@{/webjars/htmx-ext-sse/dist/sse.min.js}" defer></script>
+    <!-- La extensión SSE viene con htmx; se carga después de él -->
+    <script th:src="@{/webjars/htmx.org/dist/ext/hx-sse.min.js}" defer></script>
 </body>
 </html>
 ```
 
-- **`hx-ext="sse"`** activa la extensión (que es un archivo aparte, `htmx-ext-sse`, otro WebJar: `org.webjars.npm:htmx-ext-sse:2.2.4`, que se carga **después** de htmx).
-- **`sse-connect`** es la URL de la conexión. Con `th:attr="sse-connect=@{…}"` porque no existe un `th:sse-connect`; así se escribe cualquier atributo con un guion.
-- **`sse-swap="registro"`** dice: «cuando llegue un evento llamado `registro`, pon su contenido aquí»; y `hx-swap="afterbegin"`, **al principio** del cuerpo de la tabla (lo más nuevo arriba).
-- El navegador **se reconecta solo** si se corta la conexión; la extensión lo hace con una espera creciente.
+- **La extensión SSE** viene en el mismo WebJar de htmx, en `dist/ext/hx-sse.min.js`. Basta con cargar el script **después** de htmx: una extensión cargada queda activa en toda la página.
+- **`hx-sse:connect`** es la URL de la conexión. htmx la abre en cuanto aparece el elemento, con una petición `GET` de las suyas (lleva la cookie de sesión, como cualquier otra). Se escribe `th:hx-sse:connect` para que Thymeleaf resuelva `@{…}`, igual que `th:hx-get`.
+- **Cada mensaje sin nombre** (solo `data`) se pinta en el propio elemento, con su `hx-swap`. Aquí, `afterbegin`: **al principio** del cuerpo de la tabla, lo más nuevo arriba. Un mensaje vacío nunca se pinta.
+- **Un mensaje con nombre** (`event:algo`) no se pinta: htmx lo convierte en un **evento del navegador** con ese nombre sobre el elemento, y otro elemento puede reaccionar a él con `hx-trigger="algo from:#registros"`. Por eso el emisor manda las filas **sin nombre**.
+- **Si se corta, se reconecta sola**: primero espera medio segundo y luego el doble cada vez, hasta un minuto. Y si la pestaña queda **en segundo plano**, cierra la conexión y la vuelve a abrir al regresar: una pestaña olvidada no ocupa un lugar en `suscriptores` toda la noche.
 
 > [!nota] Sin JavaScript propio
-> Toda la parte del navegador son tres atributos. La conexión, el nombre del evento y dónde insertar. Si algún día prefieres escribirlo a mano, la API estándar es `new EventSource('/bitacora/flujo')` con un `addEventListener('registro', …)`; la extensión hace justo eso.
+> Toda la parte del navegador es un atributo y un `<script>`. El navegador también trae una API estándar para SSE, `EventSource`; la extensión no la usa: lee la respuesta con `fetch`, y así la conexión pasa por htmx como cualquier otra petición (sus cabeceras, sus eventos, su manera de pintar), y puede controlar cuándo y cómo se reconecta.
 
 ## Pruébalo
 
@@ -260,9 +261,8 @@ $ grep -i "content-type" cabeceras.txt
 X-Content-Type-Options: nosniff
 Content-Type: text/event-stream
 $ cat flujo.txt
-event:registro
 data: <tr class="nueva">
-data:                 <td>11 dic 2026 16:43:28</td>
+data:                 <td>12 dic 2026 13:39:35</td>
 data:                 <td>lucia.mendez@escuela.local</td>
 data:                 <td>Inició sesión</td>
 data:                 <td>Entró al sistema</td>
@@ -273,7 +273,7 @@ $ ./entrar.sh lucia.mendez@escuela.local docente123 >/dev/null; curl -s -o /dev/
 $ rm direccion.txt cabeceras.txt flujo.txt
 ```
 
-La primera conexión (5 segundos, el `&` la deja en segundo plano y `wait` espera a que termine) recibió **un** evento, del inicio de sesión de Lucía, con el HTML de la fila. `Content-Type: text/event-stream` es la marca de SSE. Y Lucía, que no es de la dirección, recibe `403` si intenta conectarse.
+La primera conexión (5 segundos, el `&` la deja en segundo plano y `wait` espera a que termine) recibió **un** mensaje, del inicio de sesión de Lucía, con el HTML de la fila y sin nombre de evento. `Content-Type: text/event-stream` es la marca de SSE. Y Lucía, que no es de la dirección, recibe `403` si intenta conectarse.
 
 Para verlo en el navegador: entra como la dirección a `/bitacora/en-vivo`, abre en otra ventana de incógnito la pantalla de acceso y entra con otra cuenta (o equivócate de contraseña): la fila aparece arriba, resaltada, sin tocar nada.
 
@@ -289,7 +289,7 @@ void unRegistroNuevoLlegaPorLaConexionAbierta() throws Exception {
 
     String flujo = resultado.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
     assertThat(resultado.getResponse().getContentType()).startsWith("text/event-stream");
-    assertThat(flujo).contains("event:registro", "prueba@escuela.local", "Entró desde la prueba en vivo", "<tr class=\"nueva\"", "Inició sesión");
+    assertThat(flujo).doesNotContain("event:").contains("prueba@escuela.local", "Entró desde la prueba en vivo", "<tr class=\"nueva\"", "Inició sesión");
 }
 ```
 
@@ -313,7 +313,7 @@ BitacoraEnVivoTest > unRegistroNuevoLlegaPorLaConexionAbierta() PASSED
 BitacoraEnVivoTest > unaDocenteNoPuedeMirarLaBitacora() PASSED
 BitacoraEnVivoTest > laPaginaEnVivoTraeLaConexionYLaExtension() PASSED
 BitacoraEnVivoTest > unaPestanaQueSeCierraDejaDeContar() PASSED
-BUILD SUCCESSFUL in 5s
+BUILD SUCCESSFUL in 7s
 ```
 
 ## Límites que conviene conocer
@@ -321,16 +321,16 @@ BUILD SUCCESSFUL in 5s
 - **Un solo servidor.** La lista de suscriptores vive **en la memoria de esa instancia**. Con dos copias de la aplicación, un evento que ocurre en una **no** llega a las pestañas conectadas a la otra. La solución habitual es un intermediario (Redis *pub/sub*, PostgreSQL `LISTEN/NOTIFY`, un bus de mensajes) que reparta el evento a todas las instancias. Para una sola escuela, una instancia basta.
 - **Seis conexiones por dominio en HTTP/1.1.** Cada pestaña con SSE ocupa una de las seis que el navegador permite hacia el mismo sitio. Con HTTP/2 (lo normal detrás de un proxy moderno) el límite desaparece.
 - **Los proxies.** Algunos *amortiguan* (*buffer*) las respuestas y el evento tarda en llegar; en nginx se apaga con `proxy_buffering off` o con la cabecera `X-Accel-Buffering: no`.
-- **Se pierde lo que ocurre sin conexión.** Si la pestaña estuvo desconectada 10 segundos, esos eventos no se repiten. SSE tiene un mecanismo (`id` en cada evento y la cabecera `Last-Event-ID` al reconectar) para pedir lo que falta; aquí no hace falta porque al recargar la página ya trae lo reciente.
+- **Se pierde lo que ocurre sin conexión.** Si la pestaña estuvo desconectada 10 segundos (o en segundo plano), esos mensajes no se repiten. SSE tiene un mecanismo para pedir lo que falta: un `id` en cada mensaje, que la extensión devuelve en la cabecera `Last-Event-ID` al reconectar. Aquí no se usa, porque al recargar la página ya trae lo reciente.
 
 > [!resumen] En resumen
 >
-> SSE es una respuesta HTTP que no termina: en Spring, un método que devuelve `SseEmitter` y una lista de emisores a los que se escribe cuando pasa algo. El servicio solo **publica un evento** (`RegistroGuardado`); `BitacoraEnVivo` lo escucha **después del commit**, dibuja la fila con la plantilla de siempre y la manda a todos, descartando las pestañas muertas y mandando un latido cada 20 s. En el navegador, la extensión SSE de htmx (`hx-ext`, `sse-connect`, `sse-swap`) la pone en la tabla sin una línea de JavaScript.
+> SSE es una respuesta HTTP que no termina: en Spring, un método que devuelve `SseEmitter` y una lista de emisores a los que se escribe cuando pasa algo. El servicio solo **publica un evento** (`RegistroGuardado`); `BitacoraEnVivo` lo escucha **después del commit**, dibuja la fila con la plantilla de siempre y la manda a todos, descartando las pestañas muertas y mandando un latido cada 20 s. En el navegador, la extensión SSE de htmx (`hx-sse:connect` y el `hx-swap` del mismo elemento) pone cada mensaje sin nombre en la tabla, se reconecta sola y no necesita una línea de JavaScript.
 
 > [!ejercicio] Retos
 >
 > 1. Agrega un **contador de pestañas conectadas** visible solo para la dirección (`BitacoraEnVivo.conectados()` ya existe).
-> 2. Manda también un evento `conectados` con el número, cada vez que alguien abre o cierra la bitácora, y muéstralo con un segundo `sse-swap`.
+> 2. Manda también el número de conectados cada vez que alguien abre o cierra la bitácora, como un `<span id="conectados" hx-swap-oob="true">` dentro del mensaje: htmx lo coloca fuera de banda, como el contador de la captura.
 > 3. Haz una versión que solo reciba los registros de **una acción** (`/bitacora/flujo?accion=INICIO_FALLIDO`): ¿dónde guardarías el filtro de cada suscriptor?
-> 4. Agrega `id` a cada evento (el del registro) y, al reconectar con `Last-Event-ID`, manda lo que se perdió.
+> 4. Agrega `id` a cada mensaje (el del registro) y, cuando la extensión se reconecte con `Last-Event-ID`, manda lo que se perdió.
 > 5. ¿Qué pasa si `alGuardar` tarda mucho porque una pestaña está lenta? Piensa cómo evitar que una conexión lenta retrase a las demás.

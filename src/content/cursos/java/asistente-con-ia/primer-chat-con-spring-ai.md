@@ -191,11 +191,13 @@ public class AsistenteControlador {
 - **`@NotBlank @Size(max = 500)`** sobre el parámetro: una pregunta vacía o enorme se rechaza (`400`) **antes** de gastar tiempo del modelo. Todo lo que entra a un modelo cuesta tiempo (y, en la nube, dinero): se valida igual que cualquier otro dato.
 - **`503 Service Unavailable`** cuando el modelo no está: el servidor sigue bien, el servicio que necesita no. El mismo fragmento se usa para mostrar el aviso.
 
-Como el `503` es un error para htmx (que no cambia la página con un 4xx/5xx), se agrega a la configuración que ya conoces de la lección de la captura:
+El `503` no está en la lista `noSwap` que armaste en la lección de la captura, así que htmx **pinta** el aviso en lugar de la respuesta, sin tocar nada más. Lo que sí cambia es el **tiempo**: htmx abandona una petición que tarda más de 60 segundos, y un modelo local, la primera vez que carga en memoria o en una computadora modesta, puede tardar más. `defaultTimeout` (en milisegundos) lo sube a dos minutos, en la misma etiqueta:
 
 ```html title="src/main/resources/templates/fragmentos.html" en="escuela@l22" fragmento
-{"code": "422", "swap": true, "error": false},
-{"code": "503", "swap": true, "error": false},
+<!-- htmx pinta toda respuesta salvo las de noSwap. Las páginas de error completas (400–409, 413, 500) no se meten en un
+     bloque; los errores que el servidor contesta con un fragmento (422, 503) sí. Y como una respuesta de un
+     modelo local puede tardar más de los 60 s que htmx espera por omisión, 120 s -->
+<meta name="htmx-config" content='{"noSwap": [204, 304, "40x", 413, 500], "defaultTimeout": 120000}'>
 ```
 
 ```html title="src/main/resources/templates/asistente/pagina.html" en="escuela@l22"
@@ -388,7 +390,7 @@ AsistenteTest > loQueContestaElModeloSeMuestraComoTextoNuncaComoHtml() PASSED
 AsistenteTest > laConfiguracionDeApplicationPropertiesLlegaAlModeloDeOllama() PASSED
 AsistenteTest > unaPreguntaVaciaOMuyLargaSeRechazaSinLlamarAlModelo() PASSED
 AsistenteTest > laPaginaDelAsistenteTraeSuFormularioHtmx() PASSED
-BUILD SUCCESSFUL in 10s
+BUILD SUCCESSFUL in 9s
 ```
 
 Una más, que enseña algo útil sobre la configuración: `laConfiguracionDeApplicationPropertiesLlegaAlModeloDeOllama` lee las opciones por omisión del `OllamaChatModel` **real** y comprueba que son las de `application.properties` (`qwen3:4b`, temperatura 0.2). Un error de ortografía en una propiedad de Spring AI no falla al arrancar: simplemente se usa **otro modelo** por omisión. Esa prueba lo atrapa.

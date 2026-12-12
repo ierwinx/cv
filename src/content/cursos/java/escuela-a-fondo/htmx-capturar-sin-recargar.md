@@ -1,6 +1,6 @@
 ---
 titulo: "htmx: capturar sin recargar"
-resumen: "Guardar cada calificación al salir del campo, sin recargar y sin perder el lugar: un formulario por renglón, `hx-post` con `hx-trigger=\"change\"`, varios fragmentos en una respuesta (`FragmentsRendering` y `hx-swap-oob`), errores de validación con `422` y la configuración de htmx para pintarlos, y la mejora progresiva que mantiene el formulario funcionando sin JavaScript."
+resumen: "Guardar cada calificación al salir del campo, sin recargar y sin perder el lugar: un formulario por renglón, `hx-post` con `hx-trigger=\"change\"`, varios fragmentos en una respuesta (`FragmentsRendering` y `hx-swap-oob`), errores de validación con `422` y qué respuestas no pinta htmx (`noSwap`), y la mejora progresiva que mantiene el formulario funcionando sin JavaScript."
 minutos: 45
 orden: 5
 ---
@@ -123,29 +123,28 @@ Lo importante:
 - **`422 Unprocessable Content`** si la nota no es válida: la petición llegó bien, pero lo que dice no se puede guardar. Es el código que mejor describe un error de validación.
 - El `valor` y el `error` que lee el fragmento salen del `BindingResult`: `getFieldValue("calificacion")` devuelve lo que se escribió, **incluso si no era un número**.
 
-## htmx y los errores: lo que no se swapea
+## htmx y los errores: qué respuestas no se pintan
 
-Por omisión, htmx **ignora el cuerpo de cualquier respuesta 4xx o 5xx**: asume que algo salió mal y no toca la página. Pero un `422` con el mensaje de error de **esa** nota **es** lo que queremos mostrar. htmx tiene una configuración para decidir qué se hace con cada código; se pone en una etiqueta `<meta>` del `<head>`:
+htmx pinta **cualquier** respuesta que llegue, también un `422`: el mensaje de error de **esa** nota es justo lo que queremos ver en la celda. Solo hay dos excepciones de fábrica, `204` y `304`, que no traen nada que poner. Pero no toda respuesta de error es un fragmento: si la sesión venció, Spring contesta un `403`, y si algo falla en el servidor, la **página de error completa** (con su menú y su pie). Meter esa página dentro de una celda de la tabla sería peor que no hacer nada.
+
+La lista de códigos que htmx **no** pinta se llama `noSwap`, y se configura en una etiqueta `<meta>` del `<head>` común:
 
 ```html title="src/main/resources/templates/fragmentos.html" en="escuela@l16" fragmento
-<!-- Qué respuestas cambia htmx: por omisión ignora todo 4xx, y aquí queremos pintar los errores de validación (422) -->
-<meta name="htmx-config" content='{"responseHandling": [
-    {"code": "204", "swap": false},
-    {"code": "[23]..", "swap": true},
-    {"code": "422", "swap": true, "error": false},
-    {"code": "[45]..", "swap": false, "error": true}]}'>
+<!-- htmx pinta toda respuesta salvo las de noSwap. Las páginas de error completas (400–409, 413, 500) no se meten en un
+     bloque; los errores que el servidor contesta con un fragmento (422) sí -->
+<meta name="htmx-config" content='{"noSwap": [204, 304, "40x", 413, 500]}'>
 ```
 
-Cada regla dice, para los códigos que coincidan (una expresión regular), si se cambia la página (`swap`) y si se cuenta como error (`error`, que dispara el evento `htmx:responseError`). Las reglas se leen en orden:
+Cada elemento de la lista es un código exacto (`413`, `500`) o un patrón con `x`: `"40x"` son del `400` al `409`, y `"4xx"` serían **todos** los `4xx`. Aquí no sirve `"4xx"`, porque se tragaría el `422`.
 
 | Código | Qué pasa |
 | --- | --- |
-| `204` | No se cambia nada (sin contenido) |
-| `2xx`, `3xx` | Se cambia la página |
-| **`422`** | **Se cambia la página**, y no es un error de red |
-| El resto de `4xx` y `5xx` | No se cambia; es un error |
+| `200` | Se pinta la celda (y el contador) |
+| **`422`** | **Se pinta la celda** con lo que se escribió y su error |
+| `204`, `304` | No se cambia nada: no hay contenido |
+| `400`–`409`, `413`, `500` | No se cambia nada: es una página de error completa |
 
-Un `403` (sesión vencida) o un `500` **no** pintan nada en la página, y es lo correcto: un mensaje de error del servidor no debe aparecer dentro de una celda.
+Un `403` (sesión vencida) o un `500` **no** pintan nada dentro de la celda, y es lo correcto. Si algún día un elemento necesita algo distinto para un código, htmx también acepta reglas en el propio elemento, como `hx-status:422="swap:none"`; la regla general, para todo el sitio, va en el `<meta>`.
 
 ## Pruébalo
 
@@ -224,7 +223,7 @@ BUILD SUCCESSFUL in 5s
 
 > [!resumen] En resumen
 >
-> Con htmx, cada renglón es su propio formulario: `hx-post` con `hx-trigger="change, submit"` lo guarda al salir del campo, `hx-target="this"` y `outerHTML` reemplazan esa celda, y la misma respuesta puede traer otro fragmento (el contador, con `hx-swap-oob`) gracias a `FragmentsRendering`. Los errores de validación son `422`, y se pintan porque `htmx-config` dice que ese código sí se cambia. Sin JavaScript, el mismo formulario guarda y redirige: **mejora progresiva**.
+> Con htmx, cada renglón es su propio formulario: `hx-post` con `hx-trigger="change, submit"` lo guarda al salir del campo, `hx-target="this"` y `outerHTML` reemplazan esa celda, y la misma respuesta puede traer otro fragmento (el contador, con `hx-swap-oob`) gracias a `FragmentsRendering`. Los errores de validación son `422` y htmx los pinta; las páginas de error completas (`403`, `500`…) no, porque van en la lista `noSwap` de `htmx-config`. Sin JavaScript, el mismo formulario guarda y redirige: **mejora progresiva**.
 
 > [!ejercicio] Retos
 >

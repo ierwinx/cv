@@ -75,6 +75,7 @@ package com.tunombre.escuela.asistente;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -88,7 +89,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
-import org.springframework.web.util.HtmlUtils;
 
 /**
  * Cada pregunta al modelo cuesta segundos de procesador (o dinero, si fuera uno de la nube). Esto pone un tope por
@@ -112,8 +112,13 @@ public class LimiteDePreguntas implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest peticion, HttpServletResponse respuesta, Object manejador) throws IOException {
+        if (peticion.getDispatcherType() != DispatcherType.REQUEST) {
+            // Una respuesta que llega por trozos es asíncrona: al terminar, Spring vuelve a pasar por los interceptores
+            // (un «dispatch» ASYNC). Esa no es otra pregunta: solo se cuenta la petición original
+            return true;
+        }
         if (!"POST".equals(peticion.getMethod())) {
-            return true; // las páginas y el canal de la respuesta no cuestan nada: la pregunta ya se contó al hacerla (POST)
+            return true; // abrir una página no cuesta nada: cada pregunta es un POST
         }
         Authentication usuario = SecurityContextHolder.getContext().getAuthentication();
         String quien = usuario == null ? "anónimo" : usuario.getName();
@@ -128,11 +133,11 @@ public class LimiteDePreguntas implements HandlerInterceptor {
         respuesta.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         respuesta.setHeader("Retry-After", "60");
         respuesta.setContentType("text/html;charset=UTF-8");
-        // htmx dice cuál es el elemento que se va a reemplazar: la respuesta de error ocupa su lugar con el mismo id
-        String objetivo = peticion.getHeader("HX-Target");
-        String id = objetivo == null || !objetivo.matches("[A-Za-z0-9_-]{1,40}") ? "respuesta" : objetivo;
-        respuesta.getWriter().write("<div id=\"" + HtmlUtils.htmlEscape(id) + "\" class=\"alerta\">Has hecho muchas preguntas seguidas. "
-                + "Espera un minuto antes de volver a intentarlo.</div>");
+        // htmx pinta también las respuestas de error. HX-Reswap le pide poner el aviso DENTRO del elemento que iba a
+        // cambiar (sea cual sea la pantalla), en vez de reemplazarlo: así ese elemento sigue ahí para la próxima pregunta
+        respuesta.setHeader("HX-Reswap", "innerHTML");
+        respuesta.getWriter().write("<p class=\"alerta\" role=\"alert\">Has hecho muchas preguntas seguidas. "
+                + "Espera un minuto antes de volver a intentarlo.</p>");
         return false;
     }
 
@@ -168,18 +173,19 @@ public class AsistenteWebConfig implements WebMvcConfigurer {
 ```
 
 - La cuenta vive en una caché de **Caffeine** (la de la lección de caché) con `expireAfterWrite` de un minuto: no hay que escribir un temporizador.
-- La respuesta es **`429 Too Many Requests`** con la cabecera `Retry-After`, y el cuerpo ocupa el lugar de lo que htmx iba a reemplazar (su cabecera `HX-Target` dice cuál es, y se valida con una expresión regular antes de usarla, porque **viene del navegador**).
+- La respuesta es **`429 Too Many Requests`** con la cabecera `Retry-After`. htmx pinta también las respuestas de error (el `429` no está en `noSwap`), así que el aviso aparece donde iba a ir la respuesta, en cualquiera de las pantallas del asistente. Pero cada pantalla lo pide distinto: la del primer chat **reemplaza** `#respuesta` (`outerHTML`), y la del flujo **agrega** al final de `#texto`. Con `outerHTML`, el aviso borraría `#respuesta` de la página y la siguiente pregunta no tendría dónde pintarse. La cabecera **`HX-Reswap: innerHTML`** le dice a htmx que, solo para esta respuesta, ponga el aviso **dentro** del elemento, sea cual sea: el elemento se queda para la próxima.
+- **`DispatcherType.REQUEST`**: una respuesta en flujo es **asíncrona**, y cuando el `Flux` termina, Spring vuelve a pasar la petición por los interceptores (un *dispatch* de tipo `ASYNC`). Sin esa primera línea, cada pregunta en flujo **contaba dos veces** y el tope llegaba a la mitad de lo configurado. Se encontró probando en el navegador: el `429` llegaba mucho antes de lo configurado.
 - Es un límite **en memoria de un solo servidor**. Con varias copias de la aplicación, cada una llevaría su propia cuenta; para eso se usa un almacén compartido (Redis, la base de datos).
 
 ```java title="src/test/java/com/tunombre/escuela/asistente/SeguridadDelAsistenteTest.java" en="escuela@l28" fragmento
-void despuesDelTopeLaRespuestaEsUn429QueOcupaElLugarDelResultado() {
+void despuesDelTopeLaRespuestaEsUn429QueSePintaDentroDelResultado() {
     for (int i = 0; i < 3; i++) {
         assertThat(preguntar("pregunta " + i)).hasStatusOk();
     }
 
     assertThat(preguntar("una más")).hasStatus(HttpStatus.TOO_MANY_REQUESTS)
-            .hasHeader("Retry-After", "60").bodyText()
-            .contains("id=\"respuesta\"", "Espera un minuto");
+            .hasHeader("Retry-After", "60").hasHeader("HX-Reswap", "innerHTML").bodyText()
+            .contains("class=\"alerta\"", "Espera un minuto");
     // Las tres primeras llegaron al modelo; la cuarta, no
     assertThat(modelo.recibidos()).hasSize(3);
 }
@@ -389,10 +395,10 @@ HerramientasTest > losAlumnosDeUnGrupoAjenoNoSeEntregan() PASSED
 HerramientasTest > elMismoPedidoConOtraPersonaDaOtroResultado() PASSED
 SeguridadDelAsistenteTest > elTopeEsPorPersonaYNoGlobal() PASSED
 SeguridadDelAsistenteTest > unaInstruccionPlantadaNoLograQueElModeloEntregueLoQueNoLeCorresponde() PASSED
+SeguridadDelAsistenteTest > despuesDelTopeLaRespuestaEsUn429QueSePintaDentroDelResultado() PASSED
 SeguridadDelAsistenteTest > elRegistroDicePorQuienSePreguntoPeroNoQueSePregunto(CapturedOutput) PASSED
-SeguridadDelAsistenteTest > despuesDelTopeLaRespuestaEsUn429QueOcupaElLugarDelResultado() PASSED
 SeguridadDelAsistenteTest > elHtmlQueSueltaElModeloNuncaLlegaComoHtml() PASSED
-BUILD SUCCESSFUL in 7s
+BUILD SUCCESSFUL in 8s
 ```
 
 ## Antes de enseñárselo a alguien: una lista

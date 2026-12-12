@@ -1,13 +1,13 @@
 ---
 titulo: "La respuesta palabra por palabra"
-resumen: "Por qué un asistente que tarda 20 segundos se siente roto si no muestra nada, cómo `.stream().content()` entrega la respuesta en pedazos, enviarla al navegador con Server-Sent Events y la extensión SSE de htmx, la ficha de un solo uso para que la pregunta no viaje en la URL, escapar cada trozo, y por qué en un flujo las herramientas se quedan sin identidad."
+resumen: "Por qué un asistente que tarda 20 segundos se siente roto si no muestra nada, cómo `.stream().content()` entrega la respuesta en pedazos, contestar el POST del formulario con Server-Sent Events para que la pregunta nunca viaje en la URL, cómo la extensión SSE de htmx pinta cada trozo al llegar, escapar cada trozo (y sus saltos de línea), y por qué en un flujo las herramientas se quedan sin identidad."
 minutos: 50
 orden: 5
 ---
 
 Un modelo local genera unas pocas palabras por segundo. Una respuesta de un párrafo puede tardar medio minuto. Si la pantalla se queda en «Pensando…» todo ese tiempo, parece que se rompió; si las palabras van apareciendo, la persona empieza a leer a los dos segundos y el mismo tiempo se siente razonable. Por eso los asistentes escriben «en vivo».
 
-Ya conoces las piezas: en la lección de la bitácora el servidor empujaba eventos con **SSE** y htmx los pintaba con su extensión. Aquí es lo mismo, con una diferencia: los eventos son **los pedazos de la respuesta del modelo**.
+Ya conoces las piezas: en la lección de la bitácora el servidor empujaba mensajes con **SSE** y htmx los pintaba con su extensión. Aquí es lo mismo, con dos diferencias: los mensajes son **los pedazos de la respuesta del modelo**, y no hay una conexión que se quede abierta esperando: el flujo es **la respuesta del formulario**, y termina cuando el modelo termina.
 
 ## Del lado del modelo: `.stream().content()`
 
@@ -69,33 +69,22 @@ void enOtroHiloSinLaIdentidadLasHerramientasNoDanNada() throws Exception {
 > [!nota] Lo que no se comprobó
 > Que Spring AI ejecute de verdad las herramientas de un flujo en otro hilo es lo que indica su diseño reactivo, pero **no se comprobó** con un modelo real: en este módulo el flujo nunca ofrece herramientas, así que no hubo nada que observar. Lo que sí está probado es lo que importa: aunque se ejecutaran donde no hay identidad, no entregan nada. Si quieres un asistente que además consulte datos mientras escribe en vivo, el camino es propagar la identidad al hilo reactivo (con la biblioteca *context-propagation* de Micrometer); queda como reto.
 
-## Del lado del navegador: dos pasos
+## Del lado del servidor: la respuesta del POST es el flujo
 
-`EventSource`, lo que usa el navegador para recibir SSE, solo sabe hacer **GET**. Una solución ingenua es mandar la pregunta en la URL: `/asistente/flujo?pregunta=…`. **No lo hagas.** Las URL quedan en los registros del servidor, en el historial, en los sistemas de monitoreo; y una pregunta puede llevar datos personales.
+Un flujo SSE no es nada especial para HTTP: es una respuesta con `Content-Type: text/event-stream` que llega poco a poco. **Cualquier** petición puede contestarla, también un `POST`. La API que trae el navegador para SSE, `EventSource`, solo sabe hacer `GET`, y con ella la tentación sería mandar la pregunta en la URL: `/asistente/flujo?pregunta=…`. **No lo hagas.** Las URL quedan en los registros del servidor, en el historial, en los sistemas de monitoreo; y una pregunta puede llevar datos personales.
 
-Se hace en dos pasos:
-
-1. **POST `/asistente/iniciar`**: la pregunta va en el cuerpo (no queda en ninguna URL), se guarda en la **sesión** del usuario bajo una **ficha** aleatoria, y se devuelve un fragmento de HTML que abre el canal.
-2. **GET `/asistente/flujo/{ficha}`**: el canal. Usa la ficha, la **gasta** (una segunda vez, o con una ficha de otra persona, da `404`) y emite la respuesta.
+La extensión SSE de htmx no usa `EventSource`: lee las respuestas con `fetch`. Así que el formulario hace un `POST` de los de siempre (la pregunta en el cuerpo, con su token CSRF y su validación) y el servidor le **contesta** con el flujo. Una sola petición, y nada que guardar en la sesión mientras tanto.
 
 ```java title="src/main/java/com/tunombre/escuela/asistente/AsistenteControlador.java" en="escuela@l26"
 package com.tunombre.escuela.asistente;
 
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.util.HtmlUtils;
-import reactor.core.publisher.Flux;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -103,7 +92,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.util.HtmlUtils;
+import reactor.core.publisher.Flux;
 
 /** El asistente: una página con un formulario que, con htmx, cambia solo la respuesta. */
 @Controller
@@ -111,8 +103,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 public class AsistenteControlador {
 
     private static final Logger log = LoggerFactory.getLogger(AsistenteControlador.class);
-    private static final String PENDIENTES = "asistente.preguntasPendientes";
-    private static final int MAXIMO_PENDIENTES = 5;
 
     private final AsistenteServicio asistente;
 
@@ -133,56 +123,32 @@ public class AsistenteControlador {
     }
 
     /**
-     * Paso 1 del flujo: la pregunta se guarda en la SESIÓN y se devuelve un fragmento que abre el canal de eventos.
-     * La pregunta no viaja en la URL del canal (EventSource solo sabe hacer GET): las URL quedan en registros de
-     * servidores, historiales y herramientas de monitoreo, y una pregunta puede contener datos personales.
+     * La respuesta del modelo trozo a trozo. Es la respuesta de un POST cualquiera: htmx la lee con fetch y, como es
+     * text/event-stream, pinta cada mensaje en cuanto llega. La pregunta va en el cuerpo de la petición, nunca en la URL.
      */
-    @PostMapping("/iniciar")
-    public String iniciar(@RequestParam @NotBlank @Size(max = 500) String pregunta, HttpSession sesion, Model modelo) {
-        Map<String, String> pendientes = pendientes(sesion);
-        if (pendientes.size() >= MAXIMO_PENDIENTES) {
-            pendientes.clear(); // quien abre preguntas y nunca las lee no llena la memoria del servidor
-        }
-        String ficha = UUID.randomUUID().toString();
-        pendientes.put(ficha, pregunta);
-        modelo.addAttribute("pregunta", pregunta);
-        modelo.addAttribute("ficha", ficha);
-        return "asistente/flujo :: flujo";
-    }
-
-    /** Paso 2: el navegador abre este canal y recibe la respuesta trozo a trozo (Server-Sent Events). */
-    @GetMapping(value = "/flujo/{ficha}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> flujo(@PathVariable String ficha, HttpSession sesion) {
-        // La ficha se gasta al usarla: abrir el mismo canal dos veces (o con una ficha ajena) da 404
-        String pregunta = pendientes(sesion).remove(ficha);
-        if (pregunta == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+    @PostMapping(value = "/flujo", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @ResponseBody // el cuerpo ES la respuesta: sin esto, al terminar el flujo Spring buscaría una vista que mostrar
+    public Flux<ServerSentEvent<String>> flujo(@RequestParam @NotBlank @Size(max = 500) String pregunta) {
         return asistente.preguntarEnFlujo(pregunta)
-                // Los eventos se insertan como HTML en la página: lo que dice el modelo se ESCAPA aquí
-                .map(trozo -> evento("trozo", HtmlUtils.htmlEscape(trozo)))
+                .map(AsistenteControlador::comoHtml)
+                .map(AsistenteControlador::mensaje)
                 .onErrorResume(e -> {
                     log.warn("El asistente se cortó a media respuesta: {}", e.toString());
-                    return Flux.just(evento("trozo", "<span class=\"alerta\">El asistente no está disponible en este momento.</span>"));
-                })
-                // «fin» le dice a la página que cierre el canal; si no, el navegador lo reabriría solo
-                .concatWith(Flux.just(evento("fin", "")));
+                    return Flux.just(mensaje("<span class=\"alerta\">El asistente no está disponible en este momento.</span>"));
+                });
     }
 
-    private static ServerSentEvent<String> evento(String nombre, String datos) {
-        return ServerSentEvent.<String>builder().event(nombre).data(datos).build();
+    /**
+     * htmx inserta cada mensaje como HTML: lo que dice el modelo se ESCAPA aquí. Y los saltos de línea se vuelven
+     * {@code <br>}: un trozo que solo trae espacios o un salto de línea, htmx lo descarta por vacío.
+     */
+    static String comoHtml(String trozo) {
+        return HtmlUtils.htmlEscape(trozo).replace("\r\n", "\n").replace("\n", "<br>");
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<String, String> pendientes(HttpSession sesion) {
-        synchronized (sesion) {
-            var mapa = (Map<String, String>) sesion.getAttribute(PENDIENTES);
-            if (mapa == null) {
-                mapa = new ConcurrentHashMap<>();
-                sesion.setAttribute(PENDIENTES, mapa);
-            }
-            return mapa;
-        }
+    /** Un mensaje sin nombre de evento: htmx pinta los que no tienen nombre (los que lo tienen son eventos del DOM). */
+    private static ServerSentEvent<String> mensaje(String html) {
+        return ServerSentEvent.builder(html).build();
     }
 
     /** Sin modelo no hay respuesta: 503 Service Unavailable, con el mismo fragmento para mostrar el aviso. */
@@ -197,36 +163,45 @@ public class AsistenteControlador {
 
 Puntos que importan:
 
-- **`ServerSentEvent`** deja ponerle nombre al evento (`trozo`, `fin`). La página escucha por nombre.
-- **`HtmlUtils.htmlEscape(trozo)`**: htmx inserta lo que llega **como HTML**. Un modelo (o un documento que el modelo leyó) puede producir `<img src=x onerror=…>`; sin escapar, sería una vulnerabilidad XSS. Se escapa **aquí**, en el servidor, antes de enviarlo.
-- **`onErrorResume`**: si el modelo se cae a media respuesta, el evento trae un aviso en lugar de cortar el canal sin explicación. Desde la lección 1 sabes por qué el aviso no incluye el texto de la excepción.
-- **`concatWith(fin)`** y `sse-close="fin"`: sin esa señal, cuando el servidor cierra la conexión el navegador **la reabre solo** y volvería a pedir la respuesta. El evento `fin` cierra el canal desde la página.
-- **`MAXIMO_PENDIENTES`**: alguien que abra y nunca lea preguntas no llena la memoria del servidor.
-- Un detalle de configuración que no se ve en el código: `spring.mvc.async.request-timeout=120s`. Una respuesta larga es una petición asíncrona, y su plazo por omisión puede ser menor que lo que tarda un modelo local.
+- **`produces = TEXT_EVENT_STREAM_VALUE`** y un **`Flux<ServerSentEvent<String>>`**: Spring MVC escribe cada mensaje en cuanto el `Flux` lo emite, sin ocupar un hilo mientras espera al modelo.
+- **`@ResponseBody`**: en un `@Controller`, lo que devuelve un método es el nombre de una vista, salvo que diga lo contrario. La primera versión no lo llevaba: el flujo llegaba completo, pero al terminar Spring buscaba una vista que mostrar y el registro de la aplicación se llenaba de `getOutputStream() has already been called for this response`. Con `@ResponseBody`, el cuerpo **es** el `Flux`.
+- **Mensajes sin nombre** (`ServerSentEvent.builder(html).build()`): igual que en la bitácora, htmx pinta los mensajes que no traen `event:`; los que lo traen los convierte en eventos del navegador.
+- **`comoHtml`**: htmx inserta cada mensaje **como HTML**. Un modelo (o un documento que el modelo leyó) puede producir `<img src=x onerror=…>`; sin escapar, sería una vulnerabilidad XSS. Se escapa **aquí**, en el servidor, antes de enviarlo. Y cada salto de línea se vuelve `<br>`: los modelos mandan muchos trozos que solo traen `\n`, y htmx **descarta** un mensaje que no trae nada que pintar. Sin el `<br>`, la respuesta saldría en un solo párrafo apretado.
+- **`onErrorResume`**: si el modelo se cae a media respuesta, llega un aviso en lugar de un texto que se corta sin explicación. Desde la lección 1 sabes por qué el aviso no incluye el texto de la excepción.
+- **`@NotBlank @Size(max = 500)`**, como en `/preguntar`: una pregunta vacía da `400` y el modelo ni se entera.
+- **Cuándo termina**: cuando el `Flux` se completa, Spring cierra la respuesta. htmx solo se **reconecta** a las conexiones que abrió con `hx-sse:connect` (como la bitácora); la respuesta de un formulario termina y ya. No hace falta un mensaje de «fin».
+- **Los plazos**: en cuanto la extensión ve que la respuesta es `text/event-stream`, quita el plazo de htmx (los 120 s de `defaultTimeout`): el flujo puede durar lo que dure. El que queda es el de Spring, que no se ve en el código: `spring.mvc.async.request-timeout=120s` en `application.properties`. Una respuesta en flujo es una petición asíncrona, y su plazo por omisión puede ser menor que lo que tarda un modelo local.
 
-El fragmento y la página:
-
-```html title="src/main/resources/templates/asistente/flujo.html" en="escuela@l26"
-<!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<body>
-    <!-- Lo que htmx pone en #respuesta al enviar la pregunta; su texto llega después, trozo a trozo, por SSE -->
-    <div id="respuesta" th:fragment="flujo" aria-live="polite">
-        <div class="respuesta">
-            <p class="nota">Pregunta: <span th:text="${pregunta}">¿Cómo capturo calificaciones?</span></p>
-            <p class="texto-respuesta" hx-ext="sse" th:attr="sse-connect=@{/asistente/flujo/{f}(f=${ficha})}"
-               sse-swap="trozo" sse-close="fin" hx-swap="beforeend"></p>
-        </div>
-    </div>
-</body>
-</html>
-```
+## Del lado del navegador: la página
 
 ```html title="src/main/resources/templates/asistente/pagina.html" en="escuela@l26" fragmento
-<script th:src="@{/webjars/htmx-ext-sse/dist/sse.min.js}" defer></script>
+<!-- Con htmx, la respuesta llega por trozos y cada uno se agrega al final de #texto (que se vacía antes de preguntar) -->
+<form method="post" th:action="@{/asistente/preguntar}" th:hx-post="@{/asistente/flujo}"
+      hx-target="#texto" hx-swap="beforeend" hx-indicator="#pensando"
+      hx-on::before:request="document.getElementById('texto').replaceChildren()" class="campos">
+    <label for="pregunta">Tu pregunta</label>
+    <textarea id="pregunta" name="pregunta" rows="3" maxlength="500" required autofocus></textarea>
+    <button>Preguntar</button>
+    <span id="pensando" class="htmx-indicator">Pensando…</span>
+</form>
+
+<!-- Aquí se va escribiendo la respuesta mientras llega -->
+<div id="texto" class="texto-respuesta" aria-live="polite"></div>
 ```
 
-Esa etiqueta `defer` **no es decorativa**. La primera versión de esta página no la llevaba y la respuesta nunca aparecía: la consola del navegador decía «`htmx is not defined`», porque la extensión SSE se ejecutaba **antes** de que cargara htmx (que sí es `defer`). Un fallo de orden de carga que ninguna prueba del servidor puede ver; solo lo encontró abrir la página en un navegador real.
+- **`th:hx-post="@{/asistente/flujo}"`** con **`th:action="@{/asistente/preguntar}"`**: con htmx, el flujo; sin JavaScript, el formulario de la primera lección, que espera la respuesta completa. La mejora progresiva de siempre.
+- **`hx-target="#texto"` con `hx-swap="beforeend"`**: cada mensaje que llega se agrega **al final** de `#texto`. Así se va escribiendo la respuesta.
+- **`hx-on::before:request`**: antes de cada pregunta, vacía `#texto`, o la respuesta nueva se pegaría a la anterior. Es la única línea de JavaScript de la página, y va en el mismo elemento al que se refiere. (`hx-on::before:request` es la forma corta de `hx-on:htmx:before:request`.)
+- **`hx-indicator="#pensando"`**: «Pensando…» se queda visible hasta que **termina** el flujo, no solo hasta que llega el primer trozo. Y si alguien vuelve a preguntar mientras tanto, htmx forma la segunda pregunta y la manda al terminar la primera.
+
+Y al final de la página, la extensión:
+
+```html title="src/main/resources/templates/asistente/pagina.html" en="escuela@l26" fragmento
+<!-- La extensión SSE de htmx: lee la respuesta text/event-stream del POST mensaje por mensaje -->
+<script th:src="@{/webjars/htmx.org/dist/ext/hx-sse.min.js}" defer></script>
+```
+
+Esa etiqueta `defer` **no es decorativa**. La primera versión de esta página no la llevaba y la respuesta nunca aparecía: la consola del navegador decía «`htmx is not defined`», porque la extensión se ejecutaba **antes** de que cargara htmx (que sí es `defer`). Los scripts con `defer` corren en el orden en que aparecen, después de leer la página. Un fallo de orden de carga que ninguna prueba del servidor puede ver; solo lo encontró abrir la página en un navegador real.
 
 ## Pruébalo
 
@@ -241,78 +216,87 @@ public synchronized Flux<ChatResponse> stream(Prompt prompt) {
 }
 ```
 
+Las pruebas mandan lo mismo que htmx (un `POST` que acepta `text/event-stream`) y esperan a que el `Flux` termine:
+
 ```java title="src/test/java/com/tunombre/escuela/asistente/FlujoTest.java" en="escuela@l26" fragmento
-void laRespuestaLlegaEnVariosEventosYTerminaConFin() throws Exception {
+private MvcResult preguntar(String pregunta) throws Exception {
+    MvcResult resultado = mvc.perform(post("/asistente/flujo").with(csrf()).header("HX-Request", "true")
+            .accept("text/html, text/event-stream").param("pregunta", pregunta)).andReturn();
+    // Un Flux se escribe en la respuesta a medida que emite (no hay un «resultado» que despachar): se espera a que
+    // la petición asíncrona termine, que es cuando el Flux se completa
+    for (int i = 0; i < 100 && resultado.getRequest().isAsyncStarted(); i++) {
+        Thread.sleep(50);
+    }
+    return resultado;
+}
+```
+
+```java title="src/test/java/com/tunombre/escuela/asistente/FlujoTest.java" en="escuela@l26" fragmento
+void laRespuestaLlegaEnVariosMensajesSinNombre() throws Exception {
     modelo.contesta("Entra a Calificaciones y elige el grupo.");
-    var sesion = new MockHttpSession();
 
-    String flujo = leerElFlujo(sesion, iniciar(sesion, "¿Cómo capturo?"));
+    MvcResult resultado = preguntar("¿Cómo capturo?");
 
-    // Una palabra por evento, en orden, y al final «fin», que le dice a la página que cierre el canal
-    assertThat(flujo).contains("event:trozo", "data: Entra ", "data: a ", "data: Calificaciones ");
+    assertThat(resultado.getResponse().getContentType()).startsWith("text/event-stream");
+    // Una palabra por mensaje, en orden, y ninguno con nombre de evento: htmx pinta solo los que no tienen nombre
+    String flujo = cuerpo(resultado);
+    assertThat(flujo).contains("data: Entra ", "data: a ", "data: Calificaciones ").doesNotContain("event:");
     assertThat(flujo.indexOf("data: Entra ")).isLessThan(flujo.indexOf("data: grupo."));
-    assertThat(flujo.trim()).endsWith("event:fin\ndata:");
 }
 ```
 
 ```java title="src/test/java/com/tunombre/escuela/asistente/FlujoTest.java" en="escuela@l26" fragmento
 void loQueDiceElModeloSeEscapaAntesDeEnviarseComoHtml() throws Exception {
     modelo.contesta("<img src=x onerror=alert(1)>");
-    var sesion = new MockHttpSession();
 
-    String flujo = leerElFlujo(sesion, iniciar(sesion, "hola"));
-
-    assertThat(flujo).contains("&lt;img").doesNotContain("<img");
+    assertThat(cuerpo(preguntar("hola"))).contains("&lt;img").doesNotContain("<img");
 }
 ```
 
 ```java title="src/test/java/com/tunombre/escuela/asistente/FlujoTest.java" en="escuela@l26" fragmento
-void laFichaSeGastaAlUsarlaYUnaAjenaNoSirve() throws Exception {
-    var sesion = new MockHttpSession();
-    String ficha = iniciar(sesion, "hola");
-
-    assertThat(leerElFlujo(sesion, ficha)).contains("event:trozo");
-    // Segunda vez: ya no existe
-    mvc.perform(MockMvcRequestBuilders.get("/asistente/flujo/" + ficha).session(sesion).accept("text/event-stream"))
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
-    // Otra sesión (otra persona) con una ficha que no es suya
-    String deOtra = iniciar(new MockHttpSession(), "otra");
-    mvc.perform(MockMvcRequestBuilders.get("/asistente/flujo/" + deOtra).session(new MockHttpSession()).accept("text/event-stream"))
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+void losSaltosDeLineaSeVuelvenBrParaQueHtmxNoLosDescarte() {
+    assertThat(AsistenteControlador.comoHtml("\n\n")).isEqualTo("<br><br>");
+    assertThat(AsistenteControlador.comoHtml("uno\r\ndos")).isEqualTo("uno<br>dos");
+    assertThat(AsistenteControlador.comoHtml("<b>\n")).isEqualTo("&lt;b&gt;<br>");
 }
 ```
 
 ```consola
 $ ./gradlew test --tests '*FlujoTest' --rerun-tasks 2>&1 | grep -E "PASSED|FAILED|BUILD"
 FlujoTest > loQueDiceElModeloSeEscapaAntesDeEnviarseComoHtml() PASSED
-FlujoTest > unaPreguntaVaciaSeRechazaAntesDeAbrirNingunCanal() PASSED
+FlujoTest > laRespuestaLlegaEnVariosMensajesSinNombre() PASSED
 FlujoTest > elClienteDelFlujoNoLlevaHerramientas() PASSED
-FlujoTest > laPreguntaNoViajaEnLaUrlDelCanal() PASSED
-FlujoTest > laRespuestaLlegaEnVariosEventosYTerminaConFin() PASSED
-FlujoTest > laFichaSeGastaAlUsarlaYUnaAjenaNoSirve() PASSED
-BUILD SUCCESSFUL in 6s
+FlujoTest > unaPreguntaVaciaSeRechazaSinLlegarAlModelo() PASSED
+FlujoTest > losSaltosDeLineaSeVuelvenBrParaQueHtmxNoLosDescarte() PASSED
+BUILD SUCCESSFUL in 23s
 ```
 
-Y en el navegador, con la aplicación corriendo **sin Ollama**: al enviar la pregunta se abre el canal una sola vez, llega el evento con el aviso, llega `fin` y el canal se cierra (la solicitud aparece como «abortada» porque la cerró la propia página, que es lo que se busca):
+Y con la aplicación corriendo **sin Ollama**, lo que recibe htmx al enviar el formulario: una respuesta `text/event-stream` con un solo mensaje, el aviso, y la conexión cerrada:
 
 ```consola
 $ ./entrar.sh lucia.mendez@escuela.local docente123
 302 http://localhost:8080/
 $ TOKEN=$(curl -s -b galletas.txt http://localhost:8080/asistente | grep -o 'name="_csrf" value="[^"]*"' | head -1 | cut -d'"' -f4)
-$ curl -s -b galletas.txt -H "HX-Request: true" -d "_csrf=$TOKEN" --data-urlencode "pregunta=¿Cómo capturo?" http://localhost:8080/asistente/iniciar | grep -o 'sse-connect="[^"]*"' | sed -E 's|/flujo/[0-9a-f-]{36}|/flujo/<ficha>|'
-sse-connect="/asistente/flujo/<ficha>"
+$ curl -s -N -b galletas.txt -D - -H "HX-Request: true" -H "Accept: text/html, text/event-stream" -d "_csrf=$TOKEN" --data-urlencode "pregunta=¿Cómo capturo?" http://localhost:8080/asistente/flujo | tr -d '\r' | grep -iE "^(HTTP|content-type)|^data"
+HTTP/1.1 200
+Content-Type: text/event-stream
+data: <span class="alerta">El asistente no está disponible en este momento.</span>
+$ curl -s -b galletas.txt -d "_csrf=$TOKEN" --data-urlencode "pregunta=   " -o /dev/null -w "pregunta vacía: %{http_code}\n" http://localhost:8080/asistente/flujo
+pregunta vacía: 400
 ```
 
+En el navegador, la pestaña *Red* de las herramientas de desarrollo muestra **una sola** petición `POST /asistente/flujo`, de tipo `text/event-stream`, que se queda abierta mientras llegan los trozos y termina con la respuesta. Con un modelo de mentira que contestaba despacio, el texto apareció trozo a trozo en `#texto`.
+
 > [!nota] Con un modelo real
-> Con `qwen3:1.7b`, pidiendo «Explica en dos frases qué es un promedio», el canal entregó la respuesta en **eventos de una palabra o de una sílaba** («Un», « prom», «edio», « es»…): los modelos parten el texto en *tokens*, no en palabras. Por eso conviene que cada trozo se escape por separado y que el texto no se trate como palabras completas. Los saltos de línea de la respuesta importan: la página usa `white-space: pre-wrap` para respetarlos.
+> Con `qwen3:1.7b`, pidiendo «Explica en dos frases qué es un promedio», la respuesta llegó en **trozos de una palabra o de una sílaba** («Un», « prom», «edio», « es»…): los modelos parten el texto en *tokens*, no en palabras. Por eso cada trozo se escapa por separado, sin suponer que trae palabras completas, y por eso los saltos de línea se convierten uno por uno en `<br>`.
 
 > [!resumen] En resumen
 >
-> `.stream().content()` devuelve un `Flux<String>` con la respuesta por pedazos, y un controlador puede devolverlo como `Flux<ServerSentEvent<String>>`. La pregunta se manda por `POST` y se canjea por una ficha de un solo uso (nunca en la URL), cada trozo se escapa antes de enviarse como HTML, el evento `fin` cierra el canal, y las herramientas no se ofrecen en el flujo porque la identidad vive en el hilo de la petición, y se hacen fallar cerradas.
+> `.stream().content()` devuelve un `Flux<String>` con la respuesta por pedazos, y un controlador con `@ResponseBody` puede devolverlo como `Flux<ServerSentEvent<String>>` en respuesta al `POST` del formulario: la pregunta va en el cuerpo, nunca en la URL. La extensión SSE de htmx lee esa respuesta con `fetch` y agrega cada mensaje sin nombre a `#texto`; cada trozo se escapa (y sus saltos de línea se vuelven `<br>`) antes de enviarse como HTML. Las herramientas no se ofrecen en el flujo porque la identidad vive en el hilo de la petición, y se hacen fallar cerradas.
 
 > [!ejercicio] Retos
 >
-> 1. Agrega un botón «Detener» que cierre el canal (`htmx.trigger` sobre el elemento con `sse-close`). ¿Qué pasa en el servidor con el modelo mientras tanto? Investiga cancelación en `Flux`.
+> 1. Agrega un botón «Detener» que corte la respuesta: dispara el evento `htmx:abort` sobre el formulario (`htmx.trigger(…)`). ¿Qué pasa en el servidor con el modelo mientras tanto? Investiga cancelación en `Flux`.
 > 2. Propaga la identidad al hilo reactivo con `Hooks.enableAutomaticContextPropagation()` y la biblioteca `context-propagation`, y ofrece las herramientas también en el flujo. Escribe la prueba que lo demuestre, y la que demuestre que sigue fallando cerrado si se quita la propagación.
 > 3. Cuenta cuántos eventos y cuántos bytes se envían por una respuesta de 200 palabras. ¿Valdría la pena agrupar cinco palabras por evento?
-> 4. La ficha vive en la sesión: ¿qué pasa si la persona abre dos pestañas y pregunta en ambas a la vez? ¿Y si cierra sesión antes de que abra el canal?
+> 4. Mientras una respuesta se escribe, la persona vuelve a preguntar: htmx forma la segunda pregunta y la manda al terminar la primera. Cámbialo con `hx-sync` para que la pregunta nueva **corte** la anterior. ¿Qué debería pasar con el texto que ya estaba en `#texto`?
