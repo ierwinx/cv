@@ -2,7 +2,7 @@
 titulo: "APIs REST con Spring"
 icono: "🔌"
 orden: 10
-resumen: "El control escolar, ahora como servicio web para otros programas: recursos y verbos de HTTP, errores con Problem Details, páginas y filtros, documentación con OpenAPI y Swagger UI, seguridad con tokens JWT, pruebas de la API y un cliente que la consume. Cierra con lo que sigue después del curso."
+resumen: "El control escolar, ahora como servicio web para otros programas: recursos y verbos de HTTP, errores con Problem Details, páginas y filtros, documentación con OpenAPI y Swagger UI, seguridad con tokens JWT, pruebas de la API y un cliente que la consume."
 ---
 
 > [!objetivo] Al terminar este módulo sabrás

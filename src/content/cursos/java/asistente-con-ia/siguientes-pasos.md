@@ -2,10 +2,10 @@
 titulo: "Lo que sigue"
 resumen: "El final del curso y el principio de lo demás: qué sabes hacer ahora, y hacia dónde seguir. Contenedores con Docker, otros *frameworks* de Java (Quarkus, Micronaut, Helidon, Jakarta EE), aplicaciones de escritorio con JavaFX, Android con Kotlin, y los temas que aparecen en los proyectos grandes."
 minutos: 10
-orden: 11
+orden: 7
 ---
 
-Empezaste escribiendo `IO.println("Hola")` y terminaste con dos sistemas completos: un control escolar con páginas, seguridad, PDF y correos, y su API REST documentada, protegida con tokens, probada y consumida desde otro programa. Esta última lección no tiene código: es un mapa de lo que viene.
+Empezaste escribiendo `IO.println("Hola")` y terminaste con dos sistemas completos: un control escolar con páginas, seguridad, PDF, correos, páginas que no recargan, avisos en tiempo real, passkeys, inicio de sesión con Google, caché y un asistente con inteligencia artificial; y su API REST documentada, protegida con tokens, con archivos, versiones y claves de idempotencia, probada y consumida desde otro programa. Esta última lección no tiene código: es un mapa de lo que viene.
 
 ## Lo que ya sabes
 
@@ -13,6 +13,7 @@ Empezaste escribiendo `IO.println("Hola")` y terminaste con dos sistemas complet
 - **Las herramientas**: compilar a mano, Gradle, dependencias, pruebas con JUnit.
 - **Los datos**: SQL, PostgreSQL, JDBC, JPA, migraciones con Flyway.
 - **La web**: HTTP, JSON, HTTPS, un servidor sin *frameworks*, y luego Spring Boot de punta a punta.
+- **Lo que hace sentir real a un sistema**: fotos, importar y exportar, htmx, tiempo real con SSE, passkeys y OIDC, el problema de las N+1 consultas, caché, y un asistente con un modelo local que consulta datos **sin saltarse los permisos**.
 - **El oficio**: dónde va cada cosa, por qué una regla va en la base y en el código, cómo se protege y se prueba un sistema, cómo se pone en un servidor.
 
 Con esto puedes construir y mantener la mayoría de los sistemas que usan las empresas. Lo que sigue no es "más Java", sino **más contexto**: dónde corren las aplicaciones, otras formas de hacerlas, otros tipos de programas.
@@ -73,4 +74,5 @@ No hace falta aprenderlos todos, ni ahora. Aparecerán cuando un problema real l
 >
 > 1. Diseña (en papel, como en la lección 1 del proyecto) un sistema para algo que conozcas: los roles, las pantallas o rutas, las tablas y las reglas. Luego constrúyelo.
 > 2. Agrégale a la API de la escuela lo que le falta: los docentes y sus grupos, la bitácora y las boletas en PDF (`GET /api/alumnos/{id}/boleta`, con `Content-Type: application/pdf`).
-> 3. Instala Docker, corre `./gradlew bootBuildImage` en `escuela-api` y lee la documentación de Spring Boot sobre cómo ejecutar la imagen junto con PostgreSQL.
+> 3. Conecta el asistente a la API en lugar de a los servicios, y compara qué cambia en las herramientas y en los permisos.
+4. Instala Docker, corre `./gradlew bootBuildImage` en `escuela-api` y lee la documentación de Spring Boot sobre cómo ejecutar la imagen junto con PostgreSQL.
