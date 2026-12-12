@@ -1,7 +1,7 @@
 ---
 titulo: "Un asistente con inteligencia artificial"
 icono: "🤖"
-orden: 14
+orden: 13
 resumen: "Un modelo de lenguaje que corre en tu propia computadora, conectado a la aplicación de la escuela con Spring AI y Ollama: un primer chat, instrucciones y respuestas estructuradas, herramientas que consultan los datos con los permisos de quien pregunta, documentos propios (RAG), respuestas que llegan palabra por palabra, y la seguridad y las pruebas que exige un sistema que no siempre contesta lo mismo."
 ---
 

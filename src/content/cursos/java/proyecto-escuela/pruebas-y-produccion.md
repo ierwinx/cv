@@ -450,7 +450,7 @@ En un servidor, la aplicación normalmente no atiende HTTPS ella misma: lo hace 
 # Perfil "prod": en un servidor, detrás de un proxy inverso que atiende HTTPS (nginx, Caddy…)
 
 # Confía en los encabezados X-Forwarded-* del proxy: la IP real de cada persona (para la bitácora) y el https://
-server.forward-headers-strategy=native
+server.request.header.forwarded.strategy=web-server
 
 # La cookie de sesión solo viaja por HTTPS
 server.servlet.session.cookie.secure=true
@@ -466,7 +466,7 @@ logging.file.name=${ESCUELA_REGISTROS:registros}/escuela.log
 logging.structured.format.file=ecs
 ```
 
-- **`server.forward-headers-strategy=native`**: confía en los encabezados `X-Forwarded-For` y `X-Forwarded-Proto` del proxy. Sin esto, la bitácora registraría la IP del proxy en lugar de la de cada persona.
+- **`server.request.header.forwarded.strategy=web-server`**: confía en los encabezados `X-Forwarded-For` y `X-Forwarded-Proto` del proxy. Sin esto, la bitácora registraría la IP del proxy en lugar de la de cada persona.
 - **`escuela.url=${ESCUELA_URL}`**, sin valor por omisión: si falta la variable, la aplicación **no arranca**. Es mejor que arrancar y mandar correos con enlaces a `localhost`.
 - Los registros, en JSON y en un archivo que rota, como en [Actuator y registros](/cursos/java/spring/actuator-y-registros.html).
 

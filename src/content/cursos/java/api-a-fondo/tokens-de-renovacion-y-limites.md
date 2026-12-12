@@ -521,7 +521,7 @@ escuela.intentos.por-minuto=5
 
 > [!aviso] La IP detrás de un proxy
 >
-> En producción, casi siempre hay algo delante de la aplicación (un balanceador, Nginx, Cloudflare), y `getRemoteAddr()` es **su** IP para todas las peticiones: un solo atacante bloquearía a todo el mundo. El proxy manda la IP real en `X-Forwarded-For`; con `server.forward-headers-strategy=native`, Spring la usa como `getRemoteAddr()`. Solo actívalo si de verdad hay un proxy: si no, cualquiera puede inventarse ese encabezado.
+> En producción, casi siempre hay algo delante de la aplicación (un balanceador, Nginx, Cloudflare), y `getRemoteAddr()` es **su** IP para todas las peticiones: un solo atacante bloquearía a todo el mundo. El proxy manda la IP real en `X-Forwarded-For`; con `server.request.header.forwarded.strategy=web-server`, Spring la usa como `getRemoteAddr()`. Solo actívalo si de verdad hay un proxy: si no, cualquiera puede inventarse ese encabezado.
 
 ```consola
 $ for i in 1 2 3 4 5 6 7; do curl -s -o /dev/null -w "%{http_code} " -H "Content-Type: application/json" -d '{"correo": "direccion@escuela.local", "contrasena": "adivinando'$i'"}' http://localhost:8080/api/token; done; echo

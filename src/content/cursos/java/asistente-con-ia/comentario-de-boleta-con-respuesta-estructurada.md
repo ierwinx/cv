@@ -179,7 +179,7 @@ var convertidor = new BeanOutputConverter<>(ComentarioSugerido.class);
 Mira exactamente qué recibe el modelo. Esto lo imprime una prueba (`verElPromptCompleto`) con las calificaciones de la primera alumna del proyecto:
 
 ```consola
-$ ./gradlew test --tests '*verElPromptCompleto' -i --rerun-tasks 2>&1 | sed -n '/=== SISTEMA/,/=== FIN/p' | sed 's/^    //' | head -48
+$ ./gradlew test --tests '*verElPromptCompleto' -i --rerun-tasks 2>&1 | sed -n '/=== SISTEMA/,/=== FIN/p' | sed 's/^    //' | sed '/=== FIN/d'
 === SISTEMA ===
 Eres un docente de primaria con experiencia que redacta comentarios para la boleta de calificaciones de sus alumnos.
 
@@ -228,6 +228,11 @@ Here is the JSON Schema instance your output must adhere to:
       "items" : {
         "type" : "string"
       }
+    }
+  },
+  "required" : [ "areasDeMejora", "comentario", "fortalezas" ],
+  "additionalProperties" : false
+}```
 ```
 
 La parte final, desde «Your response should be in JSON format», **la puso Spring AI**: está en inglés porque así funcionan mejor esas instrucciones con casi todos los modelos, y tus propias instrucciones en español conviven con ella sin problema.
@@ -380,7 +385,7 @@ ComentarioTest > alModeloVanLasCalificacionesNoElNombreNiLaMatricula() PASSED
 ComentarioTest > siTampocoLaSegundaVezSirveElResultadoEsUnAvisoNoUnError500() PASSED
 ComentarioTest > verElPromptCompleto() PASSED
 ComentarioTest > unDocenteNoPideBorradoresDeAlumnosDeOtroGrupoYElModeloNiSeEntera() PASSED
-BUILD SUCCESSFUL in 6s
+BUILD SUCCESSFUL in 8s
 ```
 
 > [!nota] Lo que dijo un modelo real
@@ -403,3 +408,4 @@ BUILD SUCCESSFUL in 6s
 > 2. Ahora los alumnos con promedio menor a 6.0 reciben el mismo tipo de comentario que los demás. Cambia las instrucciones para que en ese caso se sugiera una plática con la familia y escribe la prueba que verifique que el aviso **llega** al modelo.
 > 3. El borrador se pierde al recargar la página. ¿Qué cambiaría si lo guardaras? Piensa en la bitácora y en quién lo escribió: ¿el modelo o la docente que lo aprobó?
 > 4. Con Ollama encendido, pide diez borradores del mismo alumno. ¿Cuántos cumplen el formato? ¿Cuántos mencionan su nombre aunque no se les dio? Anótalo.
+> 5. El reintento de `ComentarioServicio` está escrito a mano para que veas cada paso. Spring AI 2.1 trae `StructuredOutputValidationAdvisor` (`builder().outputType(ComentarioSugerido.class).maxRepeatAttempts(1)`), un *advisor* que revisa la respuesta contra el esquema y vuelve a preguntar si no lo cumple. Cámbialo por el bucle y corre `ComentarioTest`: ¿qué pruebas siguen pasando sin tocarlas? ¿Qué parte de `validar` sigue haciendo falta (pista: el esquema no sabe de «600 caracteres»)?

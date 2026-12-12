@@ -66,8 +66,8 @@ void enOtroHiloSinLaIdentidadLasHerramientasNoDanNada() throws Exception {
 }
 ```
 
-> [!nota] Lo que no verifiqué
-> Que Spring AI ejecute realmente las herramientas de un flujo en otro hilo es lo que indica su diseño reactivo, pero **no lo comprobé con un modelo real** (no hay uno en esta máquina). Lo que sí está probado es lo que importa: aunque se ejecutaran donde no hay identidad, no entregan nada. Si quieres un asistente que además consulte datos mientras escribe en vivo, el camino es propagar la identidad al hilo reactivo (con la biblioteca *context-propagation* de Micrometer); queda como reto.
+> [!nota] Lo que no se comprobó
+> Que Spring AI ejecute de verdad las herramientas de un flujo en otro hilo es lo que indica su diseño reactivo, pero **no se comprobó** con un modelo real: en este módulo el flujo nunca ofrece herramientas, así que no hubo nada que observar. Lo que sí está probado es lo que importa: aunque se ejecutaran donde no hay identidad, no entregan nada. Si quieres un asistente que además consulte datos mientras escribe en vivo, el camino es propagar la identidad al hilo reactivo (con la biblioteca *context-propagation* de Micrometer); queda como reto.
 
 ## Del lado del navegador: dos pasos
 

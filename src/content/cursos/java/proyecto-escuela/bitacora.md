@@ -347,7 +347,7 @@ La IP `0:0:0:0:0:0:0:1` es `localhost` en IPv6: `curl` se conectó desde la mism
 
 > [!consejo] Detrás de un proxy, la IP es la del proxy
 >
-> En producción, la aplicación suele estar detrás de nginx o Caddy, y `getRemoteAddr()` daría siempre la IP del proxy. Con `server.forward-headers-strategy=native` (que pondrás en el perfil de producción en la lección 11), Tomcat toma la IP real del encabezado `X-Forwarded-For` que agrega el proxy.
+> En producción, la aplicación suele estar detrás de nginx o Caddy, y `getRemoteAddr()` daría siempre la IP del proxy. Con `server.request.header.forwarded.strategy=web-server` (que pondrás en el perfil de producción en la lección 11), Tomcat toma la IP real del encabezado `X-Forwarded-For` que agrega el proxy.
 
 > [!resumen] En resumen
 >

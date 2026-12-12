@@ -274,7 +274,7 @@ Tres piezas del **advisor** (un *advisor* es un interceptor del `ChatClient`: mo
 3. **Las fuentes**: el advisor deja en el contexto de la respuesta los trozos que usó, y el servicio devuelve sus secciones. **Una respuesta sin fuentes no se puede verificar**; con ellas, la docente puede abrir el reglamento y comprobar.
 
 > [!nota] Sobre `QuestionAnswerAdvisor`
-> Muchos tutoriales usan `QuestionAnswerAdvisor`. En Spring AI 2.1 el módulo `spring-ai-advisors-vector-store` ya no se publica y esa clase no aparece en los módulos que usa este proyecto; lo que ofrece `spring-ai-rag` es `RetrievalAugmentationAdvisor`, más configurable (permite reescribir la consulta, combinar varias búsquedas, etc.). Es el que usa la lección.
+> Muchos tutoriales usan `QuestionAnswerAdvisor`. Sigue existiendo en Spring AI 2.1, pero su módulo cambió de nombre: el viejo `spring-ai-advisors-vector-store` se quedó en las versiones 2.0.0-M*, y ahora es `spring-ai-vector-store-advisor`. Si copias un tutorial antiguo y Gradle no encuentra la dependencia, es por eso. Esta lección usa `RetrievalAugmentationAdvisor`, de `spring-ai-rag`: es la API modular de RAG, con piezas que se cambian por separado (el recuperador con su filtro, el armado del mensaje, la reescritura de la consulta). `QuestionAnswerAdvisor` sirve para lo mismo en el caso sencillo.
 
 Esto es lo que **de verdad** recibe el modelo (con el modelo de embeddings de mentira de las pruebas; con uno real los trozos y su orden pueden cambiar):
 
@@ -318,7 +318,7 @@ static Filter.Expression filtroDeAudiencia() {
 }
 ```
 
-La búsqueda ya **no considera** las secciones de audiencia «direccion» para una docente: no salen entre los resultados ni viajan en el mensaje. Un filtro de metadatos así lo soportan todos los almacenes de vectores de Spring AI.
+La búsqueda ya **no considera** las secciones de audiencia «direccion» para una docente: no salen entre los resultados ni viajan en el mensaje. Spring AI traduce ese filtro al lenguaje de cada almacén: funciona igual en `SimpleVectorStore` y en `pgvector`, y lo aceptan casi todos los demás.
 
 ## La pantalla
 

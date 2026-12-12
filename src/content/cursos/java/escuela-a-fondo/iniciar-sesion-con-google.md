@@ -194,7 +194,7 @@ Esto se hace **una vez**, en la consola de Google Cloud, con la cuenta de quien 
 5. Copiar el **ID de cliente** y el **secreto** a las variables de entorno `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` del servidor.
 
 > [!aviso] Detrás de un proxy, el `redirect_uri` tiene que decir `https`
-> Spring arma el `redirect_uri` con la dirección de la petición que recibe. Detrás de un proxy inverso que atiende el HTTPS, la aplicación ve `http://…` y mandaría a Google una dirección que no coincide con la registrada. Es lo que arregla `server.forward-headers-strategy=native` del perfil `prod` (lección de despliegue): confía en `X-Forwarded-Proto` del proxy. Verifica el `redirect_uri` que sale en producción antes de culpar a Google.
+> Spring arma el `redirect_uri` con la dirección de la petición que recibe. Detrás de un proxy inverso que atiende el HTTPS, la aplicación ve `http://…` y mandaría a Google una dirección que no coincide con la registrada. Es lo que arregla `server.request.header.forwarded.strategy=web-server` del perfil `prod` (lección de despliegue): confía en `X-Forwarded-Proto` del proxy. Verifica el `redirect_uri` que sale en producción antes de culpar a Google.
 
 ## Pruébalo
 

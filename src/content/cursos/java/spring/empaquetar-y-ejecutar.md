@@ -129,7 +129,7 @@ Así como `dev` tiene lo de desarrollo, conviene un perfil con lo que solo tiene
 # Perfil "prod": la agenda en un servidor, detrás de un proxy inverso que atiende HTTPS (nginx, Caddy…)
 
 # Confía en los encabezados X-Forwarded-* del proxy: así la agenda sabe que la petición original llegó por HTTPS
-server.forward-headers-strategy=native
+server.request.header.forwarded.strategy=web-server
 
 # La cookie de sesión solo viaja por HTTPS
 server.servlet.session.cookie.secure=true
@@ -141,10 +141,13 @@ spring.lifecycle.timeout-per-shutdown-phase=20s
 logging.file.name=${AGENDA_REGISTROS:registros}/agenda.log
 ```
 
-- **Proxy inverso.** En producción, lo normal es que la aplicación **no** atienda directo a internet: delante va un servidor como **nginx** o **Caddy**, que atiende el puerto 443 con el certificado real (de Let's Encrypt, como viste en la lección de HTTPS) y le pasa las peticiones a la agenda en el 8080. Ese proxy avisa con los encabezados `X-Forwarded-Proto: https` y `X-Forwarded-For: <ip del cliente>`; `forward-headers-strategy=native` le dice a Tomcat que les crea, para que las redirecciones usen `https://` y la agenda conozca la IP real de cada persona.
+- **Proxy inverso.** En producción, lo normal es que la aplicación **no** atienda directo a internet: delante va un servidor como **nginx** o **Caddy**, que atiende el puerto 443 con el certificado real (de Let's Encrypt, como viste en la lección de HTTPS) y le pasa las peticiones a la agenda en el 8080. Ese proxy avisa con los encabezados `X-Forwarded-Proto: https` y `X-Forwarded-For: <ip del cliente>`; `request.header.forwarded.strategy=web-server` le dice a Tomcat que les crea, para que las redirecciones usen `https://` y la agenda conozca la IP real de cada persona.
 - **Cookie segura.** Con `secure=true`, el navegador nunca manda la cookie de sesión por HTTP sin cifrar.
 - **Apagado ordenado.** Lo explica la siguiente sección.
 - **Registros**: en la carpeta que diga `AGENDA_REGISTROS`, como `/var/log/agenda` en Linux.
+
+> [!nota] Un nombre nuevo en Spring Boot 4.2
+> Casi todos los tutoriales (y Spring Boot hasta la 4.1) escriben `server.forward-headers-strategy=native`. En la 4.2 esa propiedad quedó **deprecada**: ahora es `server.request.header.forwarded.strategy`, y el valor `native` se llama `web-server` (lo resuelve el servidor web, Tomcat). La vieja todavía funciona, pero el IDE la marca y desaparecerá en una versión futura.
 
 > [!aviso] ¿Y la contraseña del administrador?
 >
@@ -279,7 +282,7 @@ Con todo lo anterior, publicar una versión es siempre igual:
 
 > [!resumen] En resumen
 >
-> `./gradlew bootJar` (o `build`) genera en `build/libs` un `.jar` ejecutable con tus clases, tus recursos, todas las dependencias y el lanzador de Spring Boot; se ejecuta con `java -jar`. La configuración se da desde fuera, y gana sobre la del `.jar`: argumentos `--propiedad=valor`, variables de entorno (`SPRING_DATASOURCE_URL`), y un `config/application.properties` junto a donde arrancas. Un perfil `prod` reúne lo del servidor: `server.forward-headers-strategy` tras un proxy inverso, cookies seguras, `spring.lifecycle.timeout-per-shutdown-phase` para el **apagado ordenado**. La caché AOT (`-XX:AOTCacheOutput` con `-Dspring.context.exit=onRefresh`, y luego `-XX:AOTCache`) acelera el arranque, mejor sobre el `.jar` extraído con `-Djarmode=tools extract`. En Linux, un servicio de **systemd** la arranca sola, con un usuario propio y las contraseñas en un `EnvironmentFile`.
+> `./gradlew bootJar` (o `build`) genera en `build/libs` un `.jar` ejecutable con tus clases, tus recursos, todas las dependencias y el lanzador de Spring Boot; se ejecuta con `java -jar`. La configuración se da desde fuera, y gana sobre la del `.jar`: argumentos `--propiedad=valor`, variables de entorno (`SPRING_DATASOURCE_URL`), y un `config/application.properties` junto a donde arrancas. Un perfil `prod` reúne lo del servidor: `server.request.header.forwarded.strategy` tras un proxy inverso, cookies seguras, `spring.lifecycle.timeout-per-shutdown-phase` para el **apagado ordenado**. La caché AOT (`-XX:AOTCacheOutput` con `-Dspring.context.exit=onRefresh`, y luego `-XX:AOTCache`) acelera el arranque, mejor sobre el `.jar` extraído con `-Djarmode=tools extract`. En Linux, un servicio de **systemd** la arranca sola, con un usuario propio y las contraseñas en un `EnvironmentFile`.
 
 > [!ejercicio] Practica
 >
