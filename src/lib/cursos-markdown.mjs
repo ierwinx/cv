@@ -7,6 +7,10 @@
 //   > texto…
 //   ## Título                        → id sin acentos (para-que-sirven) y enlace «#» para compartir la sección
 //   | tabla |                        → envuelta para desplazarse en horizontal en el móvil
+//   ![texto](/cursos/x/foto.webp "pie") → solo en su párrafo: <figure> con el ancho y el alto reales del WebP de
+//                                        public/ (sin saltos al cargar), carga diferida y el pie (o el texto) debajo
+
+import { readFileSync } from 'node:fs';
 
 /** Lenguajes que Shiki no colorea: los pinta el plugin como texto plano. */
 export const SIN_COLOREAR = ['salida', 'texto'];
@@ -101,6 +105,44 @@ const tablas = {
   },
 };
 
+/**
+ * Ancho y alto de un WebP leyendo su encabezado: VP8 (con pérdida), VP8L (sin pérdida) o VP8X (extendido).
+ * https://developers.google.com/speed/webp/docs/riff_container
+ */
+function medidasWebp(ruta) {
+  const b = readFileSync(ruta);
+  if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') {
+    throw new Error(`${ruta} no es WebP: las imágenes de los cursos van en WebP`);
+  }
+  const tipo = b.toString('ascii', 12, 16);
+  if (tipo === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (tipo === 'VP8L') {
+    const bits = b.readUInt32LE(21);
+    return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+  }
+  if (tipo === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  throw new Error(`${ruta}: WebP de tipo desconocido (${tipo})`);
+}
+
+const imagenes = {
+  name: 'cursos-imagenes',
+  element: {
+    filter: ['p'],
+    visit(node) {
+      const hijos = (node.children ?? []).filter((c) => !(c.type === 'text' && !c.value.trim()));
+      const img = hijos[0];
+      if (hijos.length !== 1 || img.type !== 'element' || img.tagName !== 'img') return;
+      const src = String(img.properties?.src ?? '');
+      if (!src.startsWith('/')) throw new Error(`Imagen de curso con ruta relativa: ${src} (usa /cursos/…)`);
+      const [width, height] = medidasWebp(new URL(`../../public${decodeURI(src)}`, import.meta.url));
+      const alt = String(img.properties?.alt ?? '');
+      const pie = String(img.properties?.title ?? '') || alt;
+      const foto = el('img', { src, alt, width, height, loading: 'lazy', decoding: 'async' });
+      return el('figure', { className: ['captura'] }, [foto, ...(pie ? [el('figcaption', {}, [txt(pie)])] : [])]);
+    },
+  },
+};
+
 /** id sin acentos ni signos («Para qué sirven» → para-que-sirven), único en la página, y su enlace «#». */
 function slug(texto) {
   return texto
@@ -131,4 +173,4 @@ const anclas = () => {
 };
 
 /** En orden: el resaltado de Shiki corre antes (lo pone Astro) y los ids de Astro después. */
-export const pluginsCursos = [codigo, avisos, tablas, anclas];
+export const pluginsCursos = [codigo, avisos, tablas, imagenes, anclas];
