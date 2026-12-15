@@ -162,7 +162,7 @@ sirve para texto). Todas las páginas son oscuras (sin tema claro) y todas las a
 repo (no inventes permisos ni funciones). Su versión en inglés va en `data/legal.en.json` (misma forma; `check_site` lo verifica).
 
 **iGit ya no existe en el sitio** (diciembre de 2026): la app es WolfGit y su versión de terminal es `wolf`. `/igit/` solo
-redirige a `/wolfgit/` (`src/pages/igit/index.astro`, en `REDIRECTS` de `seo.py`); no vuelvas a nombrar iGit en textos.
+redirige a `/wolfgit/` (`src/pages/igit/index.astro` con `<Redirect>`); no vuelvas a nombrar iGit en textos.
 
 ## Sitio bilingüe (es/en)
 
@@ -273,7 +273,10 @@ eliminar cuenta de Super Pets, iConverter y `/contacto/`. El pie de cada app y s
   indexa. `lastmod` de las páginas de `src/pages/[slug]/` = último commit de la plantilla o de `legal.json`.
 - **`/CV/` va en mayúsculas** (GitHub Pages distingue mayúsculas): siempre `noindex`, fuera del sitemap, y
   `robots.txt` bloquea `/CV/img/`.
-- `musica/` es una redirección a `/iconverter/` (está en `REDIRECTS` de `seo.py`).
+- **Redirecciones** (GitHub Pages no da 301): `components/layout/Redirect.astro` (canonical a la nueva, `noindex`,
+  `meta refresh`). `seo.py` y `check_site` las reconocen por el `meta refresh` y las dejan fuera del sitemap. Hoy:
+  `/musica/` → `/iconverter/`, `/igit/` → `/wolfgit/` y el curso viejo `/python/…` → `/cursos/python/…`
+  (`src/pages/python/`; Google y Bing aún tenían esas URLs). **Si mueves una página publicada, deja su redirección.**
 - **Cursos** (`/cursos/…`): `seo.py` lee el frontmatter de `src/content/cursos` y pone `Course` en la portada de cada
   curso, `LearningResource` en cada lección y migas de pan (ierwinx › Cursos › Curso › Módulo › Lección); `/cursos/` es
   un `CollectionPage`. La imagen es `assets/og/<curso>.jpg` (si falta, la de la home): dibújala con

@@ -58,7 +58,16 @@ PRIVATE_DIR = 'CV'   # oculto en buscadores (noindex + fuera del sitemap)
 
 # Rutas viejas que solo redirigen a la nueva (GitHub Pages no tiene 301):
 # no se tocan ni van al sitemap; llevan su propio canonical y noindex.
-REDIRECTS = {'musica/index.html': '/iconverter/', 'igit/index.html': '/wolfgit/'}
+# Páginas que solo redirigen (components/layout/Redirect.astro: /igit/, /musica/, el viejo /python/…): se reconocen por
+# su <meta http-equiv="refresh">. Quedan fuera del sitemap y sin bloque SEO (ya llevan canonical y noindex).
+REFRESH_RE = re.compile(r'<meta\s+http-equiv="refresh"', re.I)
+
+
+def is_redirect(rel):
+    if is_private(rel):
+        return False   # CV/pdf/ también redirige (tools/cv_pdf.py), pero el CV pasa por process() por su noindex
+    with open(os.path.join(DIST, rel), encoding='utf-8') as f:
+        return bool(REFRESH_RE.search(f.read()))
 
 
 def is_private(rel):
@@ -643,7 +652,7 @@ def main():
     if not os.path.isdir(DIST):
         raise SystemExit('No existe dist/: corre primero `npm run build`.')
     all_pages = html_pages()
-    pages = [p for p in all_pages if p not in REDIRECTS]
+    pages = [p for p in all_pages if not is_redirect(p)]
     changed = sum(process(rel) for rel in pages)
     count = write_sitemap(pages)
     write_robots()

@@ -1,0 +1,26 @@
+---
+// Página que solo manda a otra URL (GitHub Pages no permite 301 en el servidor): enlaces viejos que los buscadores
+// o la gente todavía tienen guardados. Lleva canonical a la nueva y noindex; seo.py la reconoce por el
+// <meta http-equiv="refresh"> y la deja fuera del sitemap y sin bloque SEO.
+interface Props {
+  target: string;   // ruta absoluta del sitio: /wolfgit/
+  title: string;
+  text?: string;    // antes del enlace: «Esta página ahora está en»
+}
+const { target, title, text = 'Esta página ahora está en' } = Astro.props;
+const canonical = new URL(target, Astro.site).href;
+---
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href={canonical}>
+<meta http-equiv="refresh" content={`0; url=${target}`}>
+<script is:inline>location.replace(document.querySelector('link[rel=canonical]').getAttribute('href').replace(/^https?:\/\/[^/]+/, '') + location.search + location.hash);</script>
+</head>
+<body>
+<p>{text} <a href={target}>{canonical.replace(/^https?:\/\//, '')}</a>.</p>
+</body>
+</html>

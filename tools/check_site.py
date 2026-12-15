@@ -80,15 +80,11 @@ def converted(p, files):
 
 
 def check_parity(files):
-    legacy = legacy_files()
-    # Una sección completa (carpeta raíz) que ya no está en dist/ se retiró a propósito, junto con su
-    # imagen para redes (assets/og/<sección>.jpg). Un archivo suelto que falte sí es un error.
-    tops = {p.split('/')[0] for p in files}
-    retired = {p.split('/')[0] for p in legacy if '/' in p} - tops
-    for p in legacy:
+    # Toda URL que publicaba legacy-v1 debe seguir respondiendo, aunque sea con una redirección
+    # (components/layout/Redirect.astro). Antes se perdonaba una sección entera que faltara y así el curso viejo
+    # /python/ quedó en 404 en Google y Bing.
+    for p in legacy_files():
         if p in files or converted(p, files):
-            continue
-        if p.split('/')[0] in retired or re.fullmatch(r'assets/og/(.+)\.jpg', p) and p[10:-4] in retired:
             continue
         errors.append(f'Falta en dist/ (existía en {LEGACY}): /{p}')
 
@@ -110,8 +106,13 @@ def check_seo(files):
     sitemap = read('sitemap.xml')
     for rel in sorted(f for f in files if f.endswith('.html')):
         text = read(rel)
-        if rel.startswith(('musica/', 'igit/')):
-            continue  # redirección: lleva su propio canonical y noindex
+        if not rel.startswith('CV/') and re.search(r'<meta\s+http-equiv="refresh"', text, re.I):
+            # redirección (components/layout/Redirect.astro): lleva su propio canonical y noindex
+            if 'noindex' not in text or 'rel="canonical"' not in text:
+                errors.append(f'/{rel}: una redirección debe llevar canonical y noindex')
+            if re.search(r'<loc>https?://[^/<]+/' + re.escape(rel.replace('index.html', '')) + '</loc>', sitemap):
+                errors.append(f'/{rel} es una redirección y no debe estar en el sitemap')
+            continue
         if rel.startswith('CV/'):
             if 'noindex' not in text:
                 errors.append(f'/{rel} debe llevar noindex')

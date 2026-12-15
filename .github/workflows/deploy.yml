@@ -10,25 +10,21 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# Un push nuevo no cancela un despliegue a medias (eso dejaba ejecuciones en rojo): espera a que termine.
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # historial y etiquetas: lastmod del sitemap y paridad con legacy-v1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'   # Astro 7 exige >=22.23.4; el '22' del runner trae una menor
           cache: npm
@@ -37,7 +33,7 @@ jobs:
         run: npm ci
 
       # WeasyPrint para el CV en PDF (tools/cv_pdf.py); pango ya viene en el runner, se asegura por si cambia la imagen
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -58,13 +54,26 @@ jobs:
         run: npm run check
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
+  # En su propio job: el artefacto ya está cerrado cuando empieza. Con todo en un solo job, deploy-pages a veces lo
+  # buscaba antes de que GitHub lo registrara («No artifacts named github-pages» / «Multiple artifacts») y la
+  # ejecución quedaba en rojo aunque el build estuviera bien.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

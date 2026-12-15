@@ -1,0 +1,16 @@
+---
+// /python/<modulo>/<leccion>.html → /cursos/python/<modulo>/<leccion>.html (ver src/pages/python/index.astro).
+import Redirect from '../../../components/layout/Redirect.astro';
+import { getCurso } from '../../../lib/cursos';
+
+export async function getStaticPaths() {
+  const curso = await getCurso('python');
+  return curso.lecciones.map((leccion) => ({
+    params: { modulo: leccion.modulo.slug, leccion: leccion.slug },
+    props: { leccion },
+  }));
+}
+
+const { leccion } = Astro.props;
+---
+<Redirect target={leccion.url} title={`${leccion.entrada.data.titulo} · ierwinx`} text="Esta lección ahora está en" />
