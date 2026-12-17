@@ -57,6 +57,7 @@ def load_weasyprint() -> bool:
 
 
 def file_name(lang: str) -> str:
+    # es-java: copia del CV en español como Desarrollador senior Java Backend → Erwin-cv-ES-JAVA.pdf
     return f'Erwin-cv-{lang.upper()}.pdf'
 
 
@@ -80,8 +81,8 @@ def content_height_mm(document) -> float:
 
 def extract(page: str):
     """La hoja ya compilada de cada idioma (<article class="cv-sheet" id="cv-en|es"> de /CV/pdf/)."""
-    sheets = dict(re.findall(r'<article[^>]*\bid="cv-(en|es)"[^>]*>(.*?)</article>', page, re.S))
-    if set(sheets) != {'en', 'es'}:
+    sheets = dict(re.findall(r'<article[^>]*\bid="cv-(en|es|es-java)"[^>]*>(.*?)</article>', page, re.S))
+    if set(sheets) != {'en', 'es', 'es-java'}:
         sys.exit(f'No encontré las hojas en {PAGE.relative_to(ROOT)}: ¿ya se procesó o cambió la página?')
     return sheets
 
@@ -105,7 +106,7 @@ def build_html(lang: str, styles: str, sheet: str, cv: dict, photo: str, product
     sheet = re.sub(r'(<div class="cv-photo"><img[^>]*?\bsrc=")[^"]*', lambda m: m.group(1) + photo, sheet)
     data = cv['pdf'][lang]
     return f"""<!DOCTYPE html>
-<html lang="{lang}">
+<html lang="{lang[:2]}">
 <head>
 <meta charset="utf-8">
 <title>{html.escape(data['name'])} · CV</title>
@@ -162,7 +163,7 @@ def main() -> None:
     out = args.out or DIST / 'CV'
     out.mkdir(parents=True, exist_ok=True)
 
-    for lang in ('en', 'es'):
+    for lang in ('en', 'es', 'es-java'):
         doc = build_html(lang, styles, sheets[lang], cv, photo, production)
         target = out / file_name(lang)
         if args.html:
