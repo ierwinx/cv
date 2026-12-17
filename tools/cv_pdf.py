@@ -57,7 +57,7 @@ def load_weasyprint() -> bool:
 
 
 def file_name(lang: str) -> str:
-    # es-java: copia del CV en español como Desarrollador senior Java Backend → Erwin-cv-ES-JAVA.pdf
+    # es-java: copia del CV en español como Desarrollador senior Java FullStack → Erwin-cv-ES-JAVA.pdf
     return f'Erwin-cv-{lang.upper()}.pdf'
 
 
